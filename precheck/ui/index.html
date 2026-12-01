@@ -8,152 +8,262 @@
 :root{--bg:#fff;--fg:#1a1a1a;--mut:#555;--line:#d8d8d8;--card:#f6f7f9;--acc:#1f4fd8;--ok:#14602a;--bad:#8a1313;--warn:#7a5200}
 @media (prefers-color-scheme:dark){:root{--bg:#15171a;--fg:#ececec;--mut:#a5a5a5;--line:#3a3d42;--card:#1f2226;--acc:#7da2ff;--ok:#7fd69a;--bad:#ff9a9a;--warn:#f2c76b}}
 *{box-sizing:border-box}body{margin:0;font:16px/1.5 system-ui,sans-serif;background:var(--bg);color:var(--fg)}
-header{padding:14px 16px;border-bottom:1px solid var(--line);display:flex;gap:12px;align-items:baseline;flex-wrap:wrap}
-header h1{margin:0;font-size:20px}header span{color:var(--mut);font-size:14px}
+header{padding:12px 16px;border-bottom:1px solid var(--line);display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+header h1{margin:0;font-size:20px}header nav{display:flex;gap:6px}
+header nav a{padding:6px 12px;border-radius:8px;color:var(--fg);text-decoration:none}
+header nav a.on{background:var(--card);border:1px solid var(--line);font-weight:600}
+header .note{color:var(--mut);font-size:14px;margin-left:auto}
 main{max-width:1000px;margin:0 auto;padding:16px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:16px}
-label{display:block;font-weight:600;margin:12px 0 4px}small{color:var(--mut)}
-input[type=file]{width:100%;padding:8px;border:1px dashed var(--line);border-radius:8px;background:var(--bg);color:var(--fg)}
+h2{margin:0 0 12px;font-size:22px}h3{margin:18px 0 6px;font-size:17px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:12px}
+label{display:block;font-weight:600;margin:14px 0 4px}small,.mut{color:var(--mut)}
+input[type=text],input[type=search],select{font:inherit;width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg)}
 button,.btn{font:inherit;padding:9px 16px;border-radius:8px;border:1px solid var(--acc);background:var(--acc);color:#fff;cursor:pointer;text-decoration:none;display:inline-block}
 @media (prefers-color-scheme:dark){button,.btn{color:#0b1020}}
-button.sec,.btn.sec{background:transparent;color:var(--acc)}button:disabled{opacity:.5;cursor:default}
-.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}
-ol.steps{list-style:none;padding:0;margin:8px 0}ol.steps li{padding:6px 0;display:flex;gap:10px;color:var(--mut)}
-ol.steps li.done{color:var(--ok)}ol.steps li.now{color:var(--fg);font-weight:600}
+button.sec,.btn.sec{background:transparent;color:var(--acc)}button.danger{background:transparent;border-color:var(--bad);color:var(--bad)}
+button:disabled{opacity:.5;cursor:default}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}.row.top{margin-top:0}
+.grow{flex:1;min-width:180px}.spread{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center}
 .err{border:1px solid var(--bad);color:var(--bad);border-radius:8px;padding:10px;margin-top:12px}
-.warn{color:var(--warn)}iframe{width:100%;height:78vh;border:1px solid var(--line);border-radius:8px;background:#fff}
-ul.hist{list-style:none;padding:0;margin:0}ul.hist li{padding:6px 0;border-top:1px solid var(--line);display:flex;gap:10px;flex-wrap:wrap}
-ul.hist li:first-child{border-top:0}ul.hist a{color:var(--acc);cursor:pointer}
+.badge{display:inline-block;padding:1px 10px;border-radius:99px;border:1px solid var(--line);font-size:13px;white-space:nowrap}
+.badge.ok{color:var(--ok);border-color:var(--ok)}.badge.bad{color:var(--bad);border-color:var(--bad)}.badge.warn{color:var(--warn);border-color:var(--warn)}
+.item{display:block;color:inherit;text-decoration:none}.item:hover,.item:focus-visible{border-color:var(--acc)}
+.item .title{font-weight:600;font-size:17px}.item .meta{display:flex;gap:6px 14px;flex-wrap:wrap;color:var(--mut);font-size:14px;margin-top:4px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}.chip{padding:5px 12px;border:1px solid var(--line);border-radius:99px;background:transparent;color:var(--fg);font-size:14px}
+.chip.on{background:var(--acc);border-color:var(--acc);color:#fff}@media (prefers-color-scheme:dark){.chip.on{color:#0b1020}}
+.drop{border:2px dashed var(--line);border-radius:10px;padding:22px;text-align:center;background:var(--bg);color:var(--mut)}
+.drop.over{border-color:var(--acc);color:var(--fg)}
+ul.files{list-style:none;padding:0;margin:10px 0 0}ul.files li{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-top:1px solid var(--line);align-items:center}
+ul.files li:first-child{border-top:0}ul.files button{padding:2px 10px}
+table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:left;padding:7px 8px;border-top:1px solid var(--line);vertical-align:top}th{font-size:13px;color:var(--mut)}
+.code{font-size:12px;color:var(--mut);white-space:nowrap}
+ol.steps{list-style:none;padding:0;margin:8px 0}ol.steps li{padding:5px 0;color:var(--mut)}ol.steps li.done{color:var(--ok)}ol.steps li.now{color:var(--fg);font-weight:600}
+iframe{width:100%;height:78vh;border:1px solid var(--line);border-radius:8px;background:#fff}
+.empty{text-align:center;color:var(--mut);padding:30px 10px}
 [hidden]{display:none!important}
+@media (max-width:600px){main{padding:12px}header .note{display:none}th:nth-child(n+3),td:nth-child(n+3){display:none}}
 </style>
 </head>
 <body>
-<header><h1>Precheck</h1><span>Loan application review. The credit decision stays with you.</span></header>
-<main>
-  <section id="upload" class="card">
-    <h2 style="margin-top:0">New case</h2>
-    <form id="form">
-      <label for="pack">Application pack (PDF files)</label>
-      <input id="pack" type="file" accept="application/pdf" multiple required>
-      <small>Select all files of the application: form, ID, address proof, payslips, bank statements, letters.</small>
-      <label for="policy">Credit policy (PDF)</label>
-      <input id="policy" type="file" accept="application/pdf" required>
-      <small>The policy is read for every case, so you can re-run a pack under a revised policy.</small>
-      <div class="row"><button id="go" type="submit">Start review</button></div>
-      <div id="uerr" class="err" hidden role="alert"></div>
-    </form>
-  </section>
-
-  <section id="progress" class="card" hidden aria-live="polite">
-    <h2 style="margin-top:0" id="ptitle">Reviewing…</h2>
-    <ol class="steps" id="steps"></ol>
-    <div id="warns" class="warn"></div>
-    <div id="perr" class="err" hidden role="alert"></div>
-    <div class="row"><button id="again" class="sec" hidden>Start another case</button></div>
-  </section>
-
-  <section id="result" class="card" hidden>
-    <h2 style="margin-top:0" id="rtitle">Results</h2>
-    <div class="row" style="margin-top:0">
-      <a id="open" class="btn sec" target="_blank" rel="noopener">Open report in new tab</a>
-      <a id="dl" class="btn sec">Download results (JSON)</a>
-      <button id="new" class="sec">New case</button>
-    </div>
-    <iframe id="frame" title="Case report" style="margin-top:14px"></iframe>
-    <hr style="border:0;border-top:1px solid var(--line);margin:18px 0">
-    <h3 style="margin:0 0 4px">Re-run this pack under a revised policy</h3>
-    <form id="rerun"><input id="policy2" type="file" accept="application/pdf" required>
-      <div class="row"><button type="submit" class="sec">Re-run with this policy</button></div>
-      <div id="rerr" class="err" hidden role="alert"></div></form>
-  </section>
-
-  <section id="histbox" class="card" hidden>
-    <h3 style="margin-top:0">Recent cases</h3><ul class="hist" id="hist"></ul>
-  </section>
-</main>
+<header><h1>Precheck</h1>
+  <nav aria-label="Main"><a id="nav-cases" href="#/">Cases</a><a id="nav-policies" href="#/policies">Policies</a></nav>
+  <span class="note">The credit decision stays with you.</span></header>
+<main id="app" aria-live="polite"></main>
 <script>
-const $ = id => document.getElementById(id);
-const STEPS = [["ingest","Reading the files"],["policy","Reading the policy"],["doc_review","Identifying each document"],
-  ["extraction","Extracting the facts the rules need"],["form","Checking the form and required documents"],
-  ["rules","Checking policy rules"],["export","Preparing results"],["report","Writing the report"]];
-let timer = null, currentCase = null;
+"use strict";
+const app = document.getElementById("app");
+let timer = null;
 
-function show(which){ for (const s of ["upload","progress","result"]) $(s).hidden = s !== which; }
-function showErr(el, msg){ el.textContent = msg; el.hidden = false; }
-
-async function post(url, fd){
-  const r = await fetch(url, {method:"POST", body:fd});
+/* ---- tiny DOM helper: all text goes through textContent, never innerHTML ---- */
+function h(tag, attrs, ...kids){
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})){
+    if (k === "class") e.className = v;
+    else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else if (v === true) e.setAttribute(k, "");
+    else if (v !== false && v != null) e.setAttribute(k, v);
+  }
+  for (const c of kids.flat()) if (c != null && c !== false) e.append(c.nodeType ? c : document.createTextNode(c));
+  return e;
+}
+const api = async (url, opt) => {
+  const r = await fetch(url, opt);
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(j.detail || "Request failed (" + r.status + ")");
   return j;
-}
+};
+const when = t => new Date(t * 1000).toLocaleString([], {dateStyle: "medium", timeStyle: "short"});
+const plural = (n, w) => n + " " + w + (n === 1 ? "" : "s");
+function render(...nodes){ clearInterval(timer); app.replaceChildren(...nodes.flat().filter(n => n != null && n !== false)); window.scrollTo(0, 0); }
+function errBox(msg){ return h("div", {class: "err", role: "alert"}, msg); }
+function setErr(box, msg){ box.replaceChildren(); if (msg) box.append(errBox(msg)); }
 
-function track(id){
-  currentCase = id; show("progress"); $("perr").hidden = true; $("again").hidden = true;
-  $("ptitle").textContent = "Reviewing case " + id; clearInterval(timer);
-  const tick = async () => {
-    let s; try { s = await (await fetch("/api/cases/" + id + "/status")).json(); } catch { return; }
-    renderSteps(s); 
-    $("warns").textContent = (s.warnings || []).length ? "Note: " + s.warnings.length + " item(s) could not be read automatically and are left for your review." : "";
-    if (s.state === "completed"){ clearInterval(timer); done(id); }
-    if (s.state === "failed"){ clearInterval(timer); $("ptitle").textContent = "The review could not be completed";
-      showErr($("perr"), s.error || "Unknown error"); $("again").hidden = false; loadHist(); }
-  };
-  tick(); timer = setInterval(tick, 1500);
+function stateBadge(c){
+  if (c.state === "processing") return h("span", {class: "badge"}, "Reviewing…");
+  if (c.state === "failed") return h("span", {class: "badge bad"}, "Failed");
+  if (c.state === "completed") return c.needs_attention ? h("span", {class: "badge warn"}, "Needs attention") : h("span", {class: "badge ok"}, "All clear");
+  return h("span", {class: "badge"}, c.state);
 }
+const polName = p => p.name + (p.version ? " v" + p.version : "");
 
-function renderSteps(s){
-  const ol = $("steps"); ol.replaceChildren();
-  const done = new Set(s.stages_done || []);
-  for (const [k, label] of STEPS){
-    const li = document.createElement("li");
-    const isNow = s.stage === k && s.state === "processing";
-    li.className = done.has(k) || s.state === "completed" ? "done" : isNow ? "now" : "";
-    li.textContent = (li.className === "done" ? "✓ " : isNow ? "… " : "○ ") + label;
-    ol.append(li);
+/* ---- router ---- */
+function route(){
+  const parts = location.hash.replace(/^#\/?/, "").split("/");
+  document.getElementById("nav-cases").className = ["", "new", "case"].includes(parts[0]) ? "on" : "";
+  document.getElementById("nav-policies").className = ["policies", "policy"].includes(parts[0]) ? "on" : "";
+  const go = {"": casesView, new: newCaseView, case: caseView, policies: policiesView, policy: policyView}[parts[0]];
+  (go || casesView)(parts[1]).catch(e => render(errBox(e.message), h("p", {}, h("a", {href: "#/"}, "← Back to cases"))));
+}
+window.addEventListener("hashchange", route);
+
+/* ---- Cases home ---- */
+let filter = {q: "", state: ""};
+async function casesView(){
+  const list = h("div"), summary = h("p", {class: "mut"});
+  const search = h("input", {type: "search", placeholder: "Search cases by name", "aria-label": "Search cases", value: filter.q, class: "grow",
+    oninput: e => { filter.q = e.target.value; load(); }});
+  const chips = h("div", {class: "chips", role: "group", "aria-label": "Filter by status"});
+  const FILTERS = [["", "All"], ["processing", "Reviewing"], ["completed", "Reviewed"], ["failed", "Failed"], ["attention", "Needs attention"]];
+  function drawChips(){
+    chips.replaceChildren(...FILTERS.map(([v, t]) => h("button", {class: "chip" + (filter.state === v ? " on" : ""), "aria-pressed": String(filter.state === v),
+      onclick: () => { filter.state = v; drawChips(); load(); }}, t)));
   }
+  async function load(){
+    const q = new URLSearchParams();
+    if (filter.q) q.set("q", filter.q);
+    if (filter.state && filter.state !== "attention") q.set("state", filter.state);
+    let rows = await api("/api/cases?" + q);
+    const all = filter.q || filter.state ? await api("/api/cases") : rows;
+    if (filter.state === "attention") rows = rows.filter(r => r.needs_attention);
+    const n = s => all.filter(r => r.state === s).length, att = all.filter(r => r.needs_attention).length;
+    summary.textContent = all.length ? [plural(all.length, "case"), att && att + " need attention", n("failed") && n("failed") + " failed",
+      n("processing") && n("processing") + " being reviewed"].filter(Boolean).join(" · ") : "";
+    list.replaceChildren(...(rows.length ? rows.map(caseCard) : [emptyCases(all.length > 0)]));
+    clearInterval(timer);
+    if (all.some(r => r.state === "processing")) timer = setInterval(load, 3000);
+  }
+  render(h("div", {class: "spread"}, h("h2", {}, "Cases"), h("a", {class: "btn", href: "#/new"}, "New case")),
+    summary, h("div", {class: "row top"}, search), h("div", {class: "row"}, chips), h("div", {style: "margin-top:12px"}, list));
+  drawChips(); await load();
+}
+function emptyCases(filtered){
+  return h("div", {class: "card empty"}, filtered ? "No cases match." : [h("p", {}, "No cases yet."),
+    h("a", {class: "btn", href: "#/new"}, "Create the first case")]);
+}
+function caseCard(c){
+  const s = c.summary, bits = [];
+  if (s) {
+    if (s.rules_not_satisfied) bits.push(plural(s.rules_not_satisfied, "rule") + " not met");
+    if (s.rules_needs_review) bits.push(plural(s.rules_needs_review, "item") + " to check");
+    if (s.required_documents_not_met) bits.push(plural(s.required_documents_not_met, "document") + " missing or unusable");
+  }
+  return h("a", {class: "card item", href: "#/case/" + c.id},
+    h("div", {class: "spread"}, h("span", {class: "title"}, c.name), stateBadge(c)),
+    h("div", {class: "meta"}, h("span", {}, polName(c.policy)), h("span", {}, plural(c.files, "file")), h("span", {}, when(c.created)),
+      c.results_stale && h("span", {class: "badge warn"}, "Files changed since review")),
+    bits.length ? h("div", {class: "meta"}, bits.join(" · ")) : null,
+    c.error ? h("div", {class: "meta", style: "color:var(--bad)"}, c.error) : null);
 }
 
-function done(id){
-  show("result"); $("rtitle").textContent = "Results for case " + id;
-  $("frame").src = "/api/cases/" + id + "/report";
-  $("open").href = "/api/cases/" + id + "/report"; $("dl").href = "/api/cases/" + id + "/export";
-  loadHist();
-}
-
-$("form").addEventListener("submit", async e => {
-  e.preventDefault(); $("uerr").hidden = true; $("go").disabled = true;
-  try {
-    const fd = new FormData();
-    for (const f of $("pack").files) fd.append("pack", f);
-    fd.append("policy", $("policy").files[0]);
-    track((await post("/api/cases", fd)).case_id);
-  } catch (err) { showErr($("uerr"), err.message); }
-  $("go").disabled = false;
-});
-
-$("rerun").addEventListener("submit", async e => {
-  e.preventDefault(); $("rerr").hidden = true;
-  try { const fd = new FormData(); fd.append("policy", $("policy2").files[0]);
-    track((await post("/api/cases/" + currentCase + "/rerun", fd)).case_id); }
-  catch (err) { showErr($("rerr"), err.message); }
-});
-
-for (const b of ["new","again"]) $(b).addEventListener("click", () => { clearInterval(timer); show("upload"); $("form").reset(); });
-
-async function loadHist(){
-  try {
-    const rows = await (await fetch("/api/cases")).json();
-    $("histbox").hidden = !rows.length; const ul = $("hist"); ul.replaceChildren();
-    for (const r of rows){
-      const li = document.createElement("li"), a = document.createElement("a");
-      a.textContent = r.case_id; a.onclick = () => r.state === "completed" ? (currentCase = r.case_id, done(r.case_id)) : track(r.case_id);
-      const st = document.createElement("span"); st.textContent = r.state; st.style.color = "var(--mut)";
-      li.append(a, st); ul.append(li);
+/* ---- New case ---- */
+async function newCaseView(){
+  const pols = await api("/api/policies?status=published");
+  let picked = [];
+  const name = h("input", {type: "text", id: "cname", maxlength: "100", required: true, placeholder: "e.g. Hartley – car loan"});
+  const sel = h("select", {id: "cpol"}, pols.map(p => h("option", {value: p.id}, polName(p))));
+  const list = h("ul", {class: "files"}), err = h("div"), go = h("button", {type: "submit"}, "Start review");
+  const input = h("input", {type: "file", accept: "application/pdf", multiple: true, hidden: true, onchange: e => { add(e.target.files); e.target.value = ""; }});
+  const drop = h("div", {class: "drop", tabindex: "0", role: "button", "aria-label": "Add PDF files",
+    onclick: () => input.click(), onkeydown: e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); input.click(); } },
+    ondragover: e => { e.preventDefault(); drop.classList.add("over"); }, ondragleave: () => drop.classList.remove("over"),
+    ondrop: e => { e.preventDefault(); drop.classList.remove("over"); add(e.dataTransfer.files); }},
+    "Drag the application PDFs here, or click to choose");
+  function add(files){
+    for (const f of files){
+      if (!/\.pdf$/i.test(f.name) && f.type !== "application/pdf") { setErr(err, f.name + " is not a PDF and was skipped"); continue; }
+      if (!picked.some(p => p.name === f.name && p.size === f.size)) picked.push(f);
     }
-  } catch {}
+    draw();
+  }
+  function draw(){
+    list.replaceChildren(...picked.map((f, i) => h("li", {}, h("span", {}, f.name, " ", h("small", {}, Math.max(1, Math.round(f.size / 1024)) + " KB")),
+      h("button", {type: "button", class: "sec", "aria-label": "Remove " + f.name, onclick: () => { picked.splice(i, 1); draw(); }}, "Remove"))));
+  }
+  const form = h("form", {class: "card", onsubmit: async e => {
+    e.preventDefault(); setErr(err);
+    if (!picked.length) return setErr(err, "Add at least one PDF file");
+    go.disabled = true;
+    try {
+      const fd = new FormData(); fd.append("name", name.value); fd.append("policy_id", sel.value);
+      picked.forEach(f => fd.append("files", f));
+      location.hash = "#/case/" + (await api("/api/cases", {method: "POST", body: fd})).id;
+    } catch (x) { setErr(err, x.message); go.disabled = false; }
+  }},
+    h("label", {for: "cname"}, "Case name"), name,
+    h("label", {for: "cpol"}, "Credit policy"), pols.length ? sel : null,
+    pols.length ? h("small", {}, "Choose from your saved policies.") : h("p", {}, "No saved policy yet. ", h("a", {href: "#/policies"}, "Add a policy first"), "."),
+    h("label", {}, "Application documents"), drop, input, list,
+    h("div", {class: "row"}, pols.length ? go : null, h("a", {class: "btn sec", href: "#/"}, "Cancel")), err);
+  render(h("h2", {}, "New case"), form);
 }
-loadHist();
+
+/* ---- Policies ---- */
+async function policiesView(){
+  const rows = await api("/api/policies"), err = h("div");
+  const name = h("input", {type: "text", id: "pname", maxlength: "80", required: true, placeholder: "e.g. Harbourline lending policy"});
+  const file = h("input", {type: "file", accept: "application/pdf", required: true, id: "pfile"});
+  const go = h("button", {type: "submit"}, "Read policy");
+  const form = h("form", {class: "card", onsubmit: async e => {
+    e.preventDefault(); setErr(err); go.disabled = true; go.textContent = "Reading the policy… this can take a minute";
+    try {
+      const fd = new FormData(); fd.append("name", name.value); fd.append("file", file.files[0]);
+      location.hash = "#/policy/" + (await api("/api/policies", {method: "POST", body: fd})).id;
+    } catch (x) { setErr(err, x.message); go.disabled = false; go.textContent = "Read policy"; }
+  }}, h("h3", {style: "margin-top:0"}, "Add a policy"),
+    h("small", {}, "Upload once. You will see the rules it contains and check them before it is saved. To change a policy, add the revised file under the same name; it becomes the next version."),
+    h("label", {for: "pname"}, "Policy name"), name, h("label", {for: "pfile"}, "Policy PDF"), file,
+    h("div", {class: "row"}, go), err);
+  const list = rows.length ? rows.map(p => h("a", {class: "card item", href: "#/policy/" + p.id},
+    h("div", {class: "spread"}, h("span", {class: "title"}, polName(p)),
+      p.status === "draft" ? h("span", {class: "badge warn"}, "Draft: check and save") : h("span", {class: "badge ok"}, "Saved")),
+    h("div", {class: "meta"}, h("span", {}, plural(p.rule_count, "rule")), p.effective && h("span", {}, "Effective " + p.effective),
+      h("span", {}, p.in_use ? "Used by " + plural(p.in_use, "case") : "Not used yet"), h("span", {}, "Added " + when(p.created))))) :
+    [h("div", {class: "card empty"}, "No policies yet. Add one below.")];
+  render(h("h2", {}, "Policies"), ...list, form);
+}
+
+async function policyView(id){
+  const p = await api("/api/policies/" + encodeURIComponent(id)), err = h("div");
+  const act = async (fn) => { setErr(err); try { await fn(); } catch (x) { setErr(err, x.message); } };
+  const buttons = p.status === "draft" ? [
+    h("button", {onclick: () => act(async () => { await api("/api/policies/" + id + "/publish", {method: "POST"}); location.hash = "#/policies"; })}, "Looks right, save policy"),
+    h("button", {class: "danger", onclick: () => act(async () => { await api("/api/policies/" + id, {method: "DELETE"}); location.hash = "#/policies"; })}, "Discard")
+  ] : [
+    h("a", {class: "btn sec", href: "/api/policies/" + id + "/pdf", target: "_blank", rel: "noopener"}, "View original PDF"),
+    h("button", {class: "danger", disabled: p.in_use > 0, title: p.in_use ? "Used by cases" : "",
+      onclick: () => { if (confirm("Delete " + polName(p) + " permanently?")) act(async () => { await api("/api/policies/" + id, {method: "DELETE"}); location.hash = "#/policies"; }); }}, "Delete")];
+  const rule = r => h("tr", {}, h("td", {}, h("span", {class: "code"}, r.id)), h("td", {}, r.text,
+    !r.checkable && h("div", {class: "badge warn", style: "margin-top:4px"}, "Cannot be checked automatically: will always go to a person"),
+    r.mismatch_is_finding && h("div", {class: "code"}, "A mismatch is reported as not met")));
+  render(h("p", {}, h("a", {href: "#/policies"}, "← Policies")),
+    h("div", {class: "spread"}, h("h2", {}, polName(p)), p.status === "draft" ? h("span", {class: "badge warn"}, "Draft") : h("span", {class: "badge ok"}, "Saved")),
+    p.status === "draft" && h("p", {class: "card"}, "This is how the policy was read. Check that the rules match your document before saving. Nothing can use it until it is saved."),
+    p.manual_review_rules.length ? h("p", {class: "badge warn"}, plural(p.manual_review_rules.length, "rule") + " will always be left for a person to check: " + p.manual_review_rules.join(", ")) : null,
+    h("div", {class: "row top"}, buttons), p.status === "published" && p.in_use ? h("small", {}, "Used by " + plural(p.in_use, "case") + ", so it cannot be deleted.") : null, err,
+    h("h3", {}, "Rules (" + p.rules.length + ")"), h("div", {class: "card"}, h("table", {}, h("tbody", {}, p.rules.map(rule)))),
+    h("h3", {}, "Application form fields (" + p.form_fields.length + ")"),
+    h("div", {class: "card"}, h("table", {}, h("tbody", {}, p.form_fields.map(f => h("tr", {}, h("td", {}, h("span", {class: "code"}, f.id)), h("td", {}, f.name)))))),
+    h("h3", {}, "Required documents (" + p.required_documents.length + ")"),
+    h("div", {class: "card"}, h("table", {}, h("tbody", {}, p.required_documents.map(d => h("tr", {}, h("td", {}, h("span", {class: "code"}, d.id)), h("td", {}, d.name, h("div", {class: "mut"}, d.requirement))))))));
+}
+
+/* ---- Case page (basic: status, report, download. Step 18 builds the full detail view.) ---- */
+const STEPS = [["ingest","Reading the files"],["policy","Preparing the policy"],["doc_review","Identifying each document"],
+  ["extraction","Extracting the facts the rules need"],["form","Checking the form and required documents"],
+  ["rules","Checking policy rules"],["export","Preparing results"],["report","Writing the report"]];
+async function caseView(id){
+  const box = h("div");
+  async function draw(){
+    const c = await api("/api/cases/" + encodeURIComponent(id)), st = c.status || {};
+    const nodes = [h("p", {}, h("a", {href: "#/"}, "← Cases")), h("div", {class: "spread"}, h("h2", {}, c.name), stateBadge(c)),
+      h("p", {class: "mut"}, polName(c.policy) + " · " + plural(c.files, "file") + " · " + when(c.created))];
+    if (c.state === "processing"){
+      const done = new Set(st.stages_done || []);
+      nodes.push(h("div", {class: "card"}, h("h3", {style: "margin-top:0"}, "Reviewing…"), h("ol", {class: "steps"}, STEPS.map(([k, t]) =>
+        h("li", {class: done.has(k) ? "done" : st.stage === k ? "now" : ""}, (done.has(k) ? "✓ " : st.stage === k ? "… " : "○ ") + t)))));
+    } else if (c.state === "failed") nodes.push(errBox(c.error || "The review could not be completed"));
+    else {
+      nodes.push(h("div", {class: "row top"}, h("a", {class: "btn sec", target: "_blank", rel: "noopener", href: "/api/cases/" + id + "/report"}, "Open report in new tab"),
+        h("a", {class: "btn sec", href: "/api/cases/" + id + "/export"}, "Download results (JSON)")),
+        h("iframe", {title: "Case report", src: "/api/cases/" + id + "/report", style: "margin-top:14px"}));
+    }
+    box.replaceChildren(...nodes.filter(n => n != null && n !== false));
+    clearInterval(timer);
+    if (c.state === "processing") timer = setInterval(() => draw().catch(() => {}), 1500);
+  }
+  render(box); await draw();
+}
+route();
 </script>
 </body>
 </html>
