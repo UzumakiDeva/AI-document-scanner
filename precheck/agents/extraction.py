@@ -208,6 +208,7 @@ def _llm_extract(doc, rev, want: list, spec, pdf_path, ledger, llm, vision, incl
     key = f".cache/facts/{doc.sha256}_{'-'.join(sorted(f.id for f in want))}{'_F' if include_form else ''}.json"
     kp = Path(key)
     if kp.exists():
+        ledger.reuse("extraction")
         return json.loads(kp.read_text())
     user = "Extract this:\n" + json.dumps(q)
     if doc.is_scan:

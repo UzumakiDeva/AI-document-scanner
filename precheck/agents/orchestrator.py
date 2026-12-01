@@ -126,13 +126,13 @@ def run_case(pack_dir: str | Path, policy_pdf: str | Path | None = None, *, case
         st.stage("report")
         # rendered from the exported dict, so report and results.json always agree
         report.write(export.to_dict(case), out / case_id / "report.html", report.labels_from_spec(spec))
-        usage.append_case(out / case_id, st.d["started"], ledger.events)
+        usage.append_case(out / case_id, st.d["started"], ledger.events, ledger.reused)
         st.d.update(state="completed", finished=time.time(), cost=_cost(ledger))
         st.stage("done")
         st.save()
         return case
     except Exception as e:
-        usage.append_case(out / case_id, st.d["started"], ledger.events)
+        usage.append_case(out / case_id, st.d["started"], ledger.events, ledger.reused)
         st.d.update(state="failed", finished=time.time(), cost=_cost(ledger),
                     error=str(e) if isinstance(e, CaseFailed) else f"Unexpected error: {type(e).__name__}: {e}")
         st.save()

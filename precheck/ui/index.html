@@ -94,8 +94,9 @@ function stateBadge(c){
 const num = n => (n || 0).toLocaleString();
 const tokens = u => num(u.input + u.output) + " tokens";
 function usageText(u){
-  if (!u || !u.calls) return "No model calls";
-  return plural(u.calls, "call") + (u.failed ? " (" + u.failed + " failed)" : "") + " · " + num(u.input) + " in · " + num(u.output) + " out · " + num(u.cache_read + u.cache_creation) + " cached";
+  const re = u && u.reused ? plural(u.reused, "reading") + " reused from earlier" : "";
+  if (!u || !u.calls) return u && u.reused ? "No model calls: " + re : "No model calls";
+  return plural(u.calls, "call") + (u.failed ? " (" + u.failed + " failed)" : "") + " · " + num(u.input) + " in · " + num(u.output) + " out · " + num(u.cache_read + u.cache_creation) + " cached" + (re ? " · " + re : "");
 }
 function usageTable(u){
   const rows = (grp, label) => Object.entries(u[grp] || {}).map(([k, t]) => h("tr", {}, h("td", {}, label + " " + k), h("td", {}, num(t.calls)), h("td", {}, num(t.input)),
@@ -251,7 +252,7 @@ async function policyView(id){
     p.status === "draft" && h("p", {class: "card"}, "This is how the policy was read. Check that the rules match your document before saving. Nothing can use it until it is saved."),
     p.manual_review_rules.length ? h("p", {class: "badge warn"}, plural(p.manual_review_rules.length, "rule") + " will always be left for a person to check: " + p.manual_review_rules.join(", ")) : null,
     h("div", {class: "row top"}, buttons), p.status === "published" && p.in_use ? h("small", {}, "Used by " + plural(p.in_use, "case") + ", so it cannot be deleted.") : null, err,
-    h("h3", {}, "Token usage to read this policy"), h("div", {class: "card"}, p.usage.calls ? usageTable(p.usage) : h("span", {class: "mut"}, "No usage recorded: the rules were reused from a copy already read, or this policy was saved before usage tracking existed.")),
+    h("h3", {}, "Token usage to read this policy"), h("div", {class: "card"}, p.usage.calls ? usageTable(p.usage) : h("span", {class: "mut"}, p.usage.reused ? "No model call: the rules were reused from a copy of this policy read earlier." : "No usage recorded: this policy was saved before usage tracking existed.")),
     h("h3", {}, "Rules (" + p.rules.length + ")"), h("div", {class: "card"}, h("table", {}, h("tbody", {}, p.rules.map(rule)))),
     h("h3", {}, "Application form fields (" + p.form_fields.length + ")"),
     h("div", {class: "card"}, h("table", {}, h("tbody", {}, p.form_fields.map(f => h("tr", {}, h("td", {}, h("span", {class: "code"}, f.id)), h("td", {}, f.name)))))),
@@ -408,7 +409,7 @@ async function caseView(id){
     nodes.push(h("h3", {}, "Documents (" + docs.length + ")"), h("ul", {class: "card docs"}, rows));
     const cu = c.usage;
     nodes.push(h("h3", {}, "Token usage"), h("div", {class: "card"},
-      h("div", {}, h("strong", {}, "Last review: "), usageText(cu.last_run), cu.last_run.calls ? null : h("span", {class: "mut"}, " (files already read before, so nothing was spent)")),
+      h("div", {}, h("strong", {}, "Last review: "), usageText(cu.last_run), cu.last_run.calls ? null : h("span", {class: "mut"}, " (these files were read in an earlier review, so no tokens were spent)")),
       h("div", {style: "margin-top:4px"}, h("strong", {}, "All reviews of this case: "), usageText(cu.lifetime), h("span", {class: "mut"}, " · " + plural(cu.runs, "review"))),
       cu.lifetime.calls ? h("details", {style: "margin-top:8px"}, h("summary", {}, "By model and stage (all reviews)"), usageTable(cu.lifetime)) : null));
     box.replaceChildren(...nodes.filter(n => n != null && n !== false));

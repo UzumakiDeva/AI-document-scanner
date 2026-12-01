@@ -24,10 +24,14 @@ class Ledger:
     cached_input_tokens: int = 0
     by_agent: dict = field(default_factory=dict)
     events: list = field(default_factory=list)
+    reused: dict = field(default_factory=dict)   # stage -> readings served from the cache (a model call avoided)
 
     def check(self):
         if self.max_calls is not None and self.calls >= self.max_calls:
             raise BudgetExceeded(f"call budget {self.max_calls} reached")
+
+    def reuse(self, agent: str):
+        self.reused[agent] = self.reused.get(agent, 0) + 1
 
     def add(self, agent: str, usage, model: str | None = None, ok: bool = True):
         """Record one call. Failed calls (ok=False) are recorded too: they can still spend tokens."""

@@ -146,6 +146,8 @@ def read_document(doc: IngestedDoc, pdf_path: Path, ledger: Ledger, llm=complete
                     legible="no", extra={}), "text"
     cached = _cache_get(doc.sha256)
     if cached:
+        if cached["m"] != "text":  # a model reading was reused (plain-text templates never needed a model)
+            ledger.reuse("doc_review")
         return cached["f"], cached["m"]
     if doc.is_scan:
         raw = vision(agent="doc_review", model=MODEL_STRONG, system=SYSTEM, ledger=ledger,

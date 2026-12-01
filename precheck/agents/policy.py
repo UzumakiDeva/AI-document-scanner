@@ -56,6 +56,8 @@ def compile_policy(text: str, *, ledger: Ledger | None = None, client=None,
     h = policy_hash(text)
     cached = cache_dir / f"{h}.json"
     if cached.exists():
+        if ledger is not None:
+            ledger.reuse("policy")
         return PolicySpec.model_validate_json(cached.read_text())
     ledger = ledger or Ledger()
     want_ids = ids_in_text(text)

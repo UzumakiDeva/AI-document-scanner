@@ -95,7 +95,8 @@ def test_case_usage_last_run_and_lifetime_grow_with_reruns(client):
     u2 = client.get(f"/api/cases/{cid}").json()["usage"]
     assert u2["runs"] == 2
     assert u2["last_run"]["calls"] == 0                                # the re-run was served from cache: cost 0
-    assert u2["lifetime"] == u1["lifetime"]                            # lifetime keeps what was spent before
+    assert u2["last_run"]["reused"] > 0                                # ...and the page can say why it was free
+    assert {k: u2["lifetime"][k] for k in ("calls", "input", "output")} == {k: u1["lifetime"][k] for k in ("calls", "input", "output")}
     import shutil
     shutil.rmtree(".cache")                                            # forget the readings: the next run pays again
     client.post(f"/api/cases/{cid}/rerun")
@@ -131,3 +132,16 @@ def test_failed_run_still_records_its_calls(client):
     cid = make_case(client, upload_policy(client))
     u = client.get(f"/api/cases/{cid}").json()
     assert u["state"] == "failed" and u["usage"]["lifetime"]["failed"] > 0
+
+
+def test_reused_policy_reading_is_reported_not_hidden(client):
+    from precheck.agents import policy as policy_agent
+    from precheck.core import policy_library as lib
+    led = Ledger()
+    h = policy_agent.policy_hash(policy_agent.policy_text(POLICY))
+    Path(".cache/policy").mkdir(parents=True)
+    Path(f".cache/policy/{h}.json").write_text(SPEC.model_dump_json())
+    appmod.app.state.policy_compiler = lambda text, ledger=None: policy_agent.compile_policy(text, ledger=ledger)
+    pid = upload_policy(client)
+    u = client.get(f"/api/policies/{pid}").json()["usage"]
+    assert u["calls"] == 0 and u["reused"] == 1
