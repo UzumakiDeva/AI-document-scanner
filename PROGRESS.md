@@ -1,0 +1,24 @@
+# Implementation progress
+
+Setup: `uv venv .venv && uv pip install -p .venv pydantic jsonschema pytest`; run `PYTHONPATH=. .venv/bin/python -m pytest` (no pip/venv on this box; uv is used).
+
+Plan: see `docs/PLAN.md`. Update this file with every commit.
+Principles: LLM = perception only; deterministic code = judgement; cost-first (Tier0 parsers -> Haiku -> Sonnet); every finding cites file+page.
+Known gap: practice kit has PK-01..07 only (PK-08 absent).
+
+| # | Step | Status |
+|---|------|--------|
+| 0 | Repo bootstrap, PROGRESS.md | DONE |
+| 1 | Pydantic models mirroring result_schema.json | DONE (tests/test_models.py: all 7 keys + sample validate) |
+| 2 | Eval harness vs answer keys | TODO |
+| 3 | Ingest agent | TODO |
+| 4 | Policy agent -> PolicySpec | TODO |
+| 5 | Doc review agent (M1) | TODO |
+| 6 | Extraction agent + fact store | TODO |
+| 7 | Form / required docs agent (M2) | TODO |
+| 8 | Rules engine + checkers (M3) | TODO |
+| 9 | Orchestrator, caching, budget guard | TODO |
+| 10 | Export (M7) + report (M5) | TODO |
+| 11 | UI (M6) | TODO |
+| 12 | Robustness: revised policy, failures, fairness | TODO |
+| 13 | Design doc for judging | TODO |
