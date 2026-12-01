@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Precheck</title>
+<style>
+:root{--bg:#fff;--fg:#1a1a1a;--mut:#555;--line:#d8d8d8;--card:#f6f7f9;--acc:#1f4fd8;--ok:#14602a;--bad:#8a1313;--warn:#7a5200}
+@media (prefers-color-scheme:dark){:root{--bg:#15171a;--fg:#ececec;--mut:#a5a5a5;--line:#3a3d42;--card:#1f2226;--acc:#7da2ff;--ok:#7fd69a;--bad:#ff9a9a;--warn:#f2c76b}}
+*{box-sizing:border-box}body{margin:0;font:16px/1.5 system-ui,sans-serif;background:var(--bg);color:var(--fg)}
+header{padding:14px 16px;border-bottom:1px solid var(--line);display:flex;gap:12px;align-items:baseline;flex-wrap:wrap}
+header h1{margin:0;font-size:20px}header span{color:var(--mut);font-size:14px}
+main{max-width:1000px;margin:0 auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:16px}
+label{display:block;font-weight:600;margin:12px 0 4px}small{color:var(--mut)}
+input[type=file]{width:100%;padding:8px;border:1px dashed var(--line);border-radius:8px;background:var(--bg);color:var(--fg)}
+button,.btn{font:inherit;padding:9px 16px;border-radius:8px;border:1px solid var(--acc);background:var(--acc);color:#fff;cursor:pointer;text-decoration:none;display:inline-block}
+@media (prefers-color-scheme:dark){button,.btn{color:#0b1020}}
+button.sec,.btn.sec{background:transparent;color:var(--acc)}button:disabled{opacity:.5;cursor:default}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}
+ol.steps{list-style:none;padding:0;margin:8px 0}ol.steps li{padding:6px 0;display:flex;gap:10px;color:var(--mut)}
+ol.steps li.done{color:var(--ok)}ol.steps li.now{color:var(--fg);font-weight:600}
+.err{border:1px solid var(--bad);color:var(--bad);border-radius:8px;padding:10px;margin-top:12px}
+.warn{color:var(--warn)}iframe{width:100%;height:78vh;border:1px solid var(--line);border-radius:8px;background:#fff}
+ul.hist{list-style:none;padding:0;margin:0}ul.hist li{padding:6px 0;border-top:1px solid var(--line);display:flex;gap:10px;flex-wrap:wrap}
+ul.hist li:first-child{border-top:0}ul.hist a{color:var(--acc);cursor:pointer}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><h1>Precheck</h1><span>Loan application review. The credit decision stays with you.</span></header>
+<main>
+  <section id="upload" class="card">
+    <h2 style="margin-top:0">New case</h2>
+    <form id="form">
+      <label for="pack">Application pack (PDF files)</label>
+      <input id="pack" type="file" accept="application/pdf" multiple required>
+      <small>Select all files of the application: form, ID, address proof, payslips, bank statements, letters.</small>
+      <label for="policy">Credit policy (PDF)</label>
+      <input id="policy" type="file" accept="application/pdf" required>
+      <small>The policy is read for every case, so you can re-run a pack under a revised policy.</small>
+      <div class="row"><button id="go" type="submit">Start review</button></div>
+      <div id="uerr" class="err" hidden role="alert"></div>
+    </form>
+  </section>
+
+  <section id="progress" class="card" hidden aria-live="polite">
+    <h2 style="margin-top:0" id="ptitle">Reviewing…</h2>
+    <ol class="steps" id="steps"></ol>
+    <div id="warns" class="warn"></div>
+    <div id="perr" class="err" hidden role="alert"></div>
+    <div class="row"><button id="again" class="sec" hidden>Start another case</button></div>
+  </section>
+
+  <section id="result" class="card" hidden>
+    <h2 style="margin-top:0" id="rtitle">Results</h2>
+    <div class="row" style="margin-top:0">
+      <a id="open" class="btn sec" target="_blank" rel="noopener">Open report in new tab</a>
+      <a id="dl" class="btn sec">Download results (JSON)</a>
+      <button id="new" class="sec">New case</button>
+    </div>
+    <iframe id="frame" title="Case report" style="margin-top:14px"></iframe>
+    <hr style="border:0;border-top:1px solid var(--line);margin:18px 0">
+    <h3 style="margin:0 0 4px">Re-run this pack under a revised policy</h3>
+    <form id="rerun"><input id="policy2" type="file" accept="application/pdf" required>
+      <div class="row"><button type="submit" class="sec">Re-run with this policy</button></div>
+      <div id="rerr" class="err" hidden role="alert"></div></form>
+  </section>
+
+  <section id="histbox" class="card" hidden>
+    <h3 style="margin-top:0">Recent cases</h3><ul class="hist" id="hist"></ul>
+  </section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const STEPS = [["ingest","Reading the files"],["policy","Reading the policy"],["doc_review","Identifying each document"],
+  ["extraction","Extracting the facts the rules need"],["form","Checking the form and required documents"],
+  ["rules","Checking policy rules"],["export","Preparing results"],["report","Writing the report"]];
+let timer = null, currentCase = null;
+
+function show(which){ for (const s of ["upload","progress","result"]) $(s).hidden = s !== which; }
+function showErr(el, msg){ el.textContent = msg; el.hidden = false; }
+
+async function post(url, fd){
+  const r = await fetch(url, {method:"POST", body:fd});
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.detail || "Request failed (" + r.status + ")");
+  return j;
+}
+
+function track(id){
+  currentCase = id; show("progress"); $("perr").hidden = true; $("again").hidden = true;
+  $("ptitle").textContent = "Reviewing case " + id; clearInterval(timer);
+  const tick = async () => {
+    let s; try { s = await (await fetch("/api/cases/" + id + "/status")).json(); } catch { return; }
+    renderSteps(s); 
+    $("warns").textContent = (s.warnings || []).length ? "Note: " + s.warnings.length + " item(s) could not be read automatically and are left for your review." : "";
+    if (s.state === "completed"){ clearInterval(timer); done(id); }
+    if (s.state === "failed"){ clearInterval(timer); $("ptitle").textContent = "The review could not be completed";
+      showErr($("perr"), s.error || "Unknown error"); $("again").hidden = false; loadHist(); }
+  };
+  tick(); timer = setInterval(tick, 1500);
+}
+
+function renderSteps(s){
+  const ol = $("steps"); ol.replaceChildren();
+  const done = new Set(s.stages_done || []);
+  for (const [k, label] of STEPS){
+    const li = document.createElement("li");
+    const isNow = s.stage === k && s.state === "processing";
+    li.className = done.has(k) || s.state === "completed" ? "done" : isNow ? "now" : "";
+    li.textContent = (li.className === "done" ? "✓ " : isNow ? "… " : "○ ") + label;
+    ol.append(li);
+  }
+}
+
+function done(id){
+  show("result"); $("rtitle").textContent = "Results for case " + id;
+  $("frame").src = "/api/cases/" + id + "/report";
+  $("open").href = "/api/cases/" + id + "/report"; $("dl").href = "/api/cases/" + id + "/export";
+  loadHist();
+}
+
+$("form").addEventListener("submit", async e => {
+  e.preventDefault(); $("uerr").hidden = true; $("go").disabled = true;
+  try {
+    const fd = new FormData();
+    for (const f of $("pack").files) fd.append("pack", f);
+    fd.append("policy", $("policy").files[0]);
+    track((await post("/api/cases", fd)).case_id);
+  } catch (err) { showErr($("uerr"), err.message); }
+  $("go").disabled = false;
+});
+
+$("rerun").addEventListener("submit", async e => {
+  e.preventDefault(); $("rerr").hidden = true;
+  try { const fd = new FormData(); fd.append("policy", $("policy2").files[0]);
+    track((await post("/api/cases/" + currentCase + "/rerun", fd)).case_id); }
+  catch (err) { showErr($("rerr"), err.message); }
+});
+
+for (const b of ["new","again"]) $(b).addEventListener("click", () => { clearInterval(timer); show("upload"); $("form").reset(); });
+
+async function loadHist(){
+  try {
+    const rows = await (await fetch("/api/cases")).json();
+    $("histbox").hidden = !rows.length; const ul = $("hist"); ul.replaceChildren();
+    for (const r of rows){
+      const li = document.createElement("li"), a = document.createElement("a");
+      a.textContent = r.case_id; a.onclick = () => r.state === "completed" ? (currentCase = r.case_id, done(r.case_id)) : track(r.case_id);
+      const st = document.createElement("span"); st.textContent = r.state; st.style.color = "var(--mut)";
+      li.append(a, st); ul.append(li);
+    }
+  } catch {}
+}
+loadHist();
+</script>
+</body>
+</html>
