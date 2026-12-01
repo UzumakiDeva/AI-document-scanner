@@ -69,7 +69,7 @@ def ingest_file(path: str | Path) -> IngestedDoc:
     except Exception:
         doc.readable = False
         return doc
-    if pdf.page_count == 0:
+    if pdf.needs_pass or pdf.page_count == 0:  # encrypted or empty: cannot be reviewed
         doc.readable = False
         return doc
     for i, page in enumerate(pdf, start=1):
