@@ -201,3 +201,25 @@ def test_restart_mid_run_shows_failed_and_is_retryable(client):
 
 def test_index_served(client):
     assert client.get("/").status_code == 200
+
+
+def test_documents_list_before_and_after_review(client):
+    cid = new_case(client)
+    docs = client.get(f"/api/cases/{cid}/documents").json()
+    assert len(docs) == 8 and all(d["pages"] >= 1 for d in docs)
+    wait(client, cid)
+    docs = client.get(f"/api/cases/{cid}/documents").json()
+    assert all(d["review"] and d["review"]["file"] == d["name"] for d in docs)
+    assert any(d["cited_pages"] for d in docs)
+    assert all(p <= d["pages"] for d in docs for p in d["cited_pages"])
+
+
+def test_view_file_inline_and_path_safe(client):
+    cid = new_case(client, n=2)
+    name = client.get(f"/api/cases/{cid}/documents").json()[0]["name"]
+    r = client.get(f"/api/cases/{cid}/files/{name}")
+    assert r.status_code == 200 and r.content.startswith(b"%PDF")
+    assert r.headers["content-disposition"] == "inline" and "default-src 'none'" in r.headers["content-security-policy"]
+    for bad in ("..%2Fcase.json", "nope.pdf", "case.json"):
+        assert client.get(f"/api/cases/{cid}/files/{bad}").status_code == 404
+    assert client.get(f"/api/cases/c-00000000/files/{name}").status_code == 404

@@ -261,3 +261,46 @@ def start(case_id: str, runner, submit, policy_id: str | None = None) -> dict:
 def delete(case_id: str) -> None:
     _idle(case_id)
     shutil.rmtree(case_dir(case_id))
+
+
+def _page_count(path: Path) -> int | None:
+    try:
+        import pymupdf
+        with pymupdf.open(str(path)) as doc:
+            return None if doc.needs_pass else doc.page_count
+    except Exception:
+        return None
+
+
+def _cited_pages(results: dict) -> dict[str, set]:
+    """file -> pages that any finding cites (form fields and rule values)."""
+    cited: dict[str, set] = {}
+    srcs = [f.get("source") for f in results.get("application_form", {}).get("fields", [])]
+    for r in results.get("policy_results", []):
+        srcs += [v.get("source") for v in r.get("values", [])]
+    for s in srcs:
+        if s and s.get("file") and isinstance(s.get("page"), int):
+            cited.setdefault(s["file"], set()).add(s["page"])
+    return cited
+
+
+def documents(case_id: str) -> list[dict]:
+    """The case's files with page count and, once reviewed, what the system made of each one."""
+    d = case_dir(case_id)
+    rp = d / "results.json"
+    res = json.loads(rp.read_text()) if rp.exists() else {}
+    reviews = {x["file"]: x for x in res.get("documents", [])}
+    cited = _cited_pages(res)
+    out = []
+    for f in pack_files(case_id):
+        rv = reviews.get(f["name"])
+        out.append({**f, "pages": _page_count(d / "pack" / f["name"]),
+                    "review": rv, "cited_pages": sorted(cited.get(f["name"], []))})
+    return out
+
+
+def file_path(case_id: str, filename: str) -> Path:
+    p = case_dir(case_id) / "pack" / filename
+    if Path(filename).name != filename or p.suffix.lower() != ".pdf" or not p.is_file():
+        raise CaseError("Unknown file", 404)
+    return p

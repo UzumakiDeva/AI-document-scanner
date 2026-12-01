@@ -88,6 +88,19 @@ def rerun(case_id: str, body: dict | None = Body(default=None)):
     return _begin(case_id, (body or {}).get("policy_id"))
 
 
+@app.get("/api/cases/{case_id}/documents")
+def documents(case_id: str):
+    return _call(cs.documents, case_id)
+
+
+@app.get("/api/cases/{case_id}/files/{filename}")
+def view_file(case_id: str, filename: str):
+    """The original PDF, shown inline by the viewer (the page is chosen in the URL: #page=N)."""
+    return FileResponse(_call(cs.file_path, case_id, filename), media_type="application/pdf",
+                        headers={"Content-Disposition": "inline", "X-Content-Type-Options": "nosniff",
+                                 "Content-Security-Policy": "default-src 'none'; frame-ancestors 'self'"})
+
+
 @app.get("/api/cases/{case_id}/status")
 def status(case_id: str):
     return _call(cs.get, case_id)["status"] or {}
