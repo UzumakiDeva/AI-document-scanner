@@ -51,6 +51,13 @@ def _write(case_id: str, data: dict) -> None:
     tmp.replace(p)
 
 
+def _write_new(case_id: str, data: dict) -> None:
+    """Write case.json for a folder that has none yet (used by the migration)."""
+    tmp = ROOT / case_id / "case.json.tmp"
+    tmp.write_text(json.dumps(data, indent=1))
+    tmp.replace(ROOT / case_id / "case.json")
+
+
 def is_running(case_id: str) -> bool:
     with _lock:
         return case_id in _running

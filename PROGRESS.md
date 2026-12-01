@@ -34,4 +34,4 @@ Known gap: practice kit has PK-01..07 only (PK-08 absent).
 | 16 | Documents list + file serving for viewer | DONE |
 | 17 | UI: cases home, new case, policies page | DONE |
 | 18 | UI: case detail, source links, documents panel | DONE |
-| 19 | Tests, migration, browser check, docs | TODO |
+| 19 | Tests, migration, browser check, docs | DONE |

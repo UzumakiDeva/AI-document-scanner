@@ -93,7 +93,9 @@ On the 7 practice packs a cold run needs about 11 model calls in total: 1 policy
   outcome (tested). Documents with pages missing or illegible provide no facts (a returned payment could be on the
   missing page), which turns into `needs_review`.
 - Uploads: PDF magic bytes, size and count caps, sanitised names; the report is served with a CSP that forbids
-  scripts and network. HTML is escaped.
+  scripts and network. HTML is escaped. The UI builds every element with `textContent`, never `innerHTML`.
+  Policy and case ids are fixed patterns and file names are checked against the case folder, so a request cannot
+  reach other paths.
 
 ## 8. Results on the practice packs (policy v1)
 
@@ -130,4 +132,18 @@ PYTHONPATH=. .venv/bin/python -m pytest -q
 .venv/bin/python -m uvicorn precheck.api.app:app --port 8000      # UI at http://localhost:8000
 PYTHONPATH=. .venv/bin/python -m evals.run_all                      # score all practice packs
 ```
+Cases made before the policy library existed can be imported with `.venv/bin/python -m precheck.migrate`
+(no model call; a policy is imported only if its compiled rules are cached).
 Progress is tracked step by step in `PROGRESS.md`.
+
+## 11. Policy library, cases and viewer (phase 2)
+
+- Policies live in `out/policies/<id>/` (original PDF, compiled spec, metadata). Upload compiles once and shows
+  the rules in plain form; only a saved ("published") policy can be used by a case. Saved policies never change:
+  a revision is uploaded under the same name and becomes the next version. A saved policy that a case uses cannot
+  be deleted. Rules the engine cannot execute are listed as "will always go to a person".
+- Cases live in `out/cases/<id>/` (`case.json`, `pack/`, and the latest run). Re-running replaces the previous run
+  (no history); deleting a case is permanent. Cases use the saved spec, so no policy is compiled per case.
+- The case page leads with what needs attention, in plain language with the policy code in small print. Each value a
+  finding used links to the document and page; the viewer shows the original PDF (no on-page highlight).
+- No users, roles or access control: out of scope by decision. Storage is files on disk.

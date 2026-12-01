@@ -223,3 +223,10 @@ def test_view_file_inline_and_path_safe(client):
     for bad in ("..%2Fcase.json", "nope.pdf", "case.json"):
         assert client.get(f"/api/cases/{cid}/files/{bad}").status_code == 404
     assert client.get(f"/api/cases/c-00000000/files/{name}").status_code == 404
+
+
+def test_ui_has_every_screen_and_escapes_text():
+    html = (ROOT / "precheck/ui/index.html").read_text()
+    for marker in ("casesView", "newCaseView", "policiesView", "policyView", "caseView", "openDoc", "Re-run review", "Needs your attention"):
+        assert marker in html
+    assert ".innerHTML" not in html and "insertAdjacentHTML" not in html  # text is inserted via textContent only
