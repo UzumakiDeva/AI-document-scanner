@@ -1,9 +1,28 @@
-"""Export agent (M7): validate against result_schema.json and write answer-key-format file.
+"""Export agent (M7): CaseResults -> answer-key-format JSON, validated against result_schema.json."""
+import json
+from pathlib import Path
 
-Status: STUB (see PROGRESS.md step 10).
-Contract: pure function over typed inputs from precheck.core.models; cite file+page for every finding.
-"""
+import jsonschema
+
+SCHEMA = Path(__file__).resolve().parents[2] / "starter_kit" / "result_schema.json"
 
 
-def run(*args, **kwargs):
-    raise NotImplementedError("export agent not implemented yet")
+def to_dict(case) -> dict:
+    return json.loads(case.model_dump_json())
+
+
+def validate(d: dict) -> None:
+    jsonschema.validate(d, json.loads(SCHEMA.read_text()))
+
+
+def write(case, path: str | Path) -> Path:
+    d = to_dict(case)
+    validate(d)  # never export a file that would not score
+    p = Path(path)
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(json.dumps(d, indent=2, ensure_ascii=False))
+    return p
+
+
+def run(case, path):
+    return write(case, path)
