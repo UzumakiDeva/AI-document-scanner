@@ -17,7 +17,7 @@ Known gap: practice kit has PK-01..07 only (PK-08 absent).
 | 5 | Doc review agent (M1) | DONE (live eval `python -m evals.run_documents`: documents 520/520 on PK-01..07; 10 LLM calls for 7 packs = 9 Sonnet vision scans + 1 Haiku text; everything else Tier-0 template parsing, cached by file hash; 18 tests pass offline) |
 | 6 | Extraction agent + fact store | DONE (`python -m evals.run_facts`: facts+form fields 278/278 vs keys incl. file+page, 0 extra LLM calls on practice packs; spec-driven, LLM fallback only for facts templates can not give, tested with fakes; 23 tests pass) |
 | 7 | Form / required docs agent (M2) | DONE (`python -m evals.run_form`: 161/161 vs keys; deterministic, zero LLM; also checks statement account vs salary account, illegible/missing-page docs => incomplete; 27 tests pass) |
-| 8 | Rules engine + checkers (M3) | DONE (`python -m evals.run_rules`: policy_results 70/70, sources cited 208/208, calculations identical to keys, confident_wrong 0; zero LLM; 11 edge-case tests: boundaries, conflicts, missing evidence, VR mismatch precedence, unknown rule kind; 38 tests pass) |
+| 8 | Rules engine + checkers (M3) | DONE (`python -m evals.run_rules`: policy_results 70/70, sources cited 208/208, calculations identical to keys, confident_wrong 0; zero LLM; 11 edge-case tests: boundaries, conflicts, missing evidence, VR mismatch precedence, unknown rule kind; 37 tests pass) |
 | 9 | Orchestrator, caching, budget guard | TODO |
 | 10 | Export (M7) + report (M5) | TODO |
 | 11 | UI (M6) | TODO |
