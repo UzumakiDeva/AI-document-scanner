@@ -5,4 +5,4 @@ description = "Precheck loan application review: pack + policy -> decision-ready
 requires-python = ">=3.11"
 dependencies = ["pydantic>=2", "fastapi", "uvicorn", "pymupdf", "claude-agent-sdk", "anthropic", "python-multipart", "jsonschema"]
 [project.optional-dependencies]
-dev = ["pytest"]
+dev = ["pytest", "httpx"]
