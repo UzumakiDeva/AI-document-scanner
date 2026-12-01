@@ -20,7 +20,7 @@ def client(tmp_path, monkeypatch):
     monkeypatch.setattr(lib, "ROOT", Path("out/policies"))
     monkeypatch.setattr(lib, "CASES", Path("out/cases"))
     calls = []
-    appmod.app.state.policy_compiler = lambda text: calls.append(1) or SPEC
+    appmod.app.state.policy_compiler = lambda text, ledger=None: calls.append(1) or SPEC
     c = TestClient(appmod.app)
     c.calls = calls
     yield c
@@ -71,13 +71,13 @@ def test_second_version_of_same_name(client, monkeypatch):
 def test_unsupported_rule_is_flagged_for_manual_review(client):
     spec = json.loads(SPEC.model_dump_json())
     spec["rules"][0]["params"] = {"unsupported": True}
-    appmod.app.state.policy_compiler = lambda text: PolicySpec.model_validate(spec)
+    appmod.app.state.policy_compiler = lambda text, ledger=None: PolicySpec.model_validate(spec)
     p = up(client).json()
     assert p["manual_review_rules"] == [spec["rules"][0]["id"]]
 
 
 def test_compile_failure_stores_nothing(client):
-    def boom(text):
+    def boom(text, ledger=None):
         raise RuntimeError("model unreachable")
     appmod.app.state.policy_compiler = boom
     r = up(client)

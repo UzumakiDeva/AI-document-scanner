@@ -17,6 +17,7 @@ from pathlib import Path
 
 from precheck.agents import orchestrator
 from precheck.core import policy_library as lib
+from precheck.core import usage
 
 ROOT = Path("out/cases")
 MAX_FILE = 25 * 1024 * 1024
@@ -174,7 +175,7 @@ def list_cases(q: str | None = None, state: str | None = None) -> list[dict]:
 def get(case_id: str) -> dict:
     row = _row(case_id)
     st = orchestrator.read_status(case_id, ROOT)
-    return {**row, "documents": pack_files(case_id), "status": st}
+    return {**row, "documents": pack_files(case_id), "status": st, "usage": usage.read_case(case_dir(case_id))}
 
 
 def rename(case_id: str, name: str) -> dict:

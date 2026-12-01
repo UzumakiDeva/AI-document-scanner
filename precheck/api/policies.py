@@ -30,7 +30,7 @@ def upload(request: Request, file: UploadFile = File(...), name: str = Form(...)
         raise HTTPException(413, "The policy file is larger than 10 MB")
     if not data.startswith(b"%PDF"):
         raise HTTPException(400, "The policy must be a PDF file")
-    compile_fn = getattr(request.app.state, "policy_compiler", None) or policy_agent.compile_policy
+    compile_fn = getattr(request.app.state, "policy_compiler", None) or (lambda text, ledger: policy_agent.compile_policy(text, ledger=ledger))
     m = _call(lib.create, data, name, compile_fn)
     return _call(lib.describe, m["id"])
 

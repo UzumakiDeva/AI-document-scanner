@@ -18,12 +18,12 @@ from precheck.core import policy_library as lib
 UPLOADS = Path("out/uploads")
 
 
-def _no_model(text: str):
+def _no_model(text: str, ledger=None):
     h = policy_agent.policy_hash(text)
     f = policy_agent.CACHE_DIR / f"{h}.json"
     if not f.exists():
         raise RuntimeError("its compiled rules are not cached")
-    return policy_agent.compile_policy(text)
+    return policy_agent.compile_policy(text, ledger=ledger)
 
 
 def _policy_id(pdf: Path, label: str) -> str:

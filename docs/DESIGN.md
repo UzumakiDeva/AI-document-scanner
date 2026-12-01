@@ -147,3 +147,13 @@ Progress is tracked step by step in `PROGRESS.md`.
 - The case page leads with what needs attention, in plain language with the policy code in small print. Each value a
   finding used links to the document and page; the viewer shows the original PDF (no on-page highlight).
 - No users, roles or access control: out of scope by decision. Storage is files on disk.
+
+## 12. Token usage
+
+Tokens only, no prices. Every model call is recorded with its stage, model, input, output, cache-read and
+cache-creation tokens, and whether it failed (a failed call can still spend tokens). Policies keep the one-time cost
+of reading them (`out/policies/<id>/usage.json`); cases keep one line per call (`out/cases/<id>/usage.jsonl`) so the
+page shows the last review and the lifetime total (re-runs add to it; a fully cached re-run counts as a review that
+cost 0). Usage lives in the item's own folder, so deleting a policy or case deletes its usage. The Usage page
+(`/api/usage`) totals policies and cases separately, by model and by stage. Cases and policies processed before this
+step have no recorded usage beyond the totals already in a case's `status.json`.

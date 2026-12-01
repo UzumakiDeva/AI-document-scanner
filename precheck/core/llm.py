@@ -23,18 +23,28 @@ class Ledger:
     output_tokens: int = 0
     cached_input_tokens: int = 0
     by_agent: dict = field(default_factory=dict)
+    events: list = field(default_factory=list)
 
     def check(self):
         if self.max_calls is not None and self.calls >= self.max_calls:
             raise BudgetExceeded(f"call budget {self.max_calls} reached")
 
-    def add(self, agent: str, usage):
+    def add(self, agent: str, usage, model: str | None = None, ok: bool = True):
+        """Record one call. Failed calls (ok=False) are recorded too: they can still spend tokens."""
         self.calls += 1
-        i, o = getattr(usage, "input_tokens", 0) or 0, getattr(usage, "output_tokens", 0) or 0
-        c = getattr(usage, "cache_read_input_tokens", 0) or 0
+        g = lambda k: getattr(usage, k, 0) or 0
+        i, o, c, cc = g("input_tokens"), g("output_tokens"), g("cache_read_input_tokens"), g("cache_creation_input_tokens")
         self.input_tokens += i; self.output_tokens += o; self.cached_input_tokens += c
         a = self.by_agent.setdefault(agent, {"calls": 0, "in": 0, "out": 0})
         a["calls"] += 1; a["in"] += i; a["out"] += o
+        self.events.append({"agent": agent, "model": model or "unknown", "in": i, "out": o,
+                            "cache_read": c, "cache_creation": cc, "ok": ok})
+
+
+def _usage(res) -> type:
+    u = (getattr(res, "usage", None) or {}) if res else {}
+    return type("U", (), {k: u.get(k, 0) for k in ("input_tokens", "output_tokens",
+                                                    "cache_read_input_tokens", "cache_creation_input_tokens")})
 
 
 def _parse_json(text: str) -> dict:
@@ -65,14 +75,12 @@ def _sdk_call(model: str, system: str, user: str, ledger: "Ledger", agent: str) 
             elif isinstance(m, ResultMessage):
                 usage = m
                 if m.is_error:
+                    ledger.add(agent, _usage(m), model, ok=False)
                     raise RuntimeError(f"Claude call failed: {m.result}")
         return "".join(text), usage
 
     out, res = asyncio.run(go())
-    u = (res.usage or {}) if res else {}
-    ledger.add(agent, type("U", (), {"input_tokens": u.get("input_tokens", 0),
-                                     "output_tokens": u.get("output_tokens", 0),
-                                     "cache_read_input_tokens": u.get("cache_read_input_tokens", 0)}))
+    ledger.add(agent, _usage(res), model)
     return out
 
 
@@ -94,7 +102,7 @@ def complete_json(*, agent: str, model: str, system: str, user: str, ledger: Led
         system=[{"type": "text", "text": system, "cache_control": {"type": "ephemeral"}}],
         messages=[{"role": "user", "content": user}],
     )
-    ledger.add(agent, msg.usage)
+    ledger.add(agent, msg.usage, model)
     return _parse_json("".join(b.text for b in msg.content if b.type == "text"))
 
 
@@ -120,12 +128,10 @@ def complete_json_vision(*, agent: str, model: str, system: str, user: str, imag
             elif isinstance(m, ResultMessage):
                 res = m
                 if m.is_error:
+                    ledger.add(agent, _usage(m), model, ok=False)
                     raise RuntimeError(f"Claude call failed: {m.result}")
         return "".join(text), res
 
     out, res = asyncio.run(go())
-    u = (res.usage or {}) if res else {}
-    ledger.add(agent, type("U", (), {"input_tokens": u.get("input_tokens", 0),
-                                     "output_tokens": u.get("output_tokens", 0),
-                                     "cache_read_input_tokens": u.get("cache_read_input_tokens", 0)}))
+    ledger.add(agent, _usage(res), model)
     return _parse_json(out)

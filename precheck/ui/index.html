@@ -53,7 +53,7 @@ details>summary{cursor:pointer;margin:6px 0 8px}
 </head>
 <body>
 <header><h1>Precheck</h1>
-  <nav aria-label="Main"><a id="nav-cases" href="#/">Cases</a><a id="nav-policies" href="#/policies">Policies</a></nav>
+  <nav aria-label="Main"><a id="nav-cases" href="#/">Cases</a><a id="nav-policies" href="#/policies">Policies</a><a id="nav-usage" href="#/usage">Usage</a></nav>
   <span class="note">The credit decision stays with you.</span></header>
 <main id="app" aria-live="polite"></main>
 <script>
@@ -91,6 +91,19 @@ function stateBadge(c){
   if (c.state === "completed") return c.needs_attention ? h("span", {class: "badge warn"}, "Needs attention") : h("span", {class: "badge ok"}, "All clear");
   return h("span", {class: "badge"}, c.state);
 }
+const num = n => (n || 0).toLocaleString();
+const tokens = u => num(u.input + u.output) + " tokens";
+function usageText(u){
+  if (!u || !u.calls) return "No model calls";
+  return plural(u.calls, "call") + (u.failed ? " (" + u.failed + " failed)" : "") + " · " + num(u.input) + " in · " + num(u.output) + " out · " + num(u.cache_read + u.cache_creation) + " cached";
+}
+function usageTable(u){
+  const rows = (grp, label) => Object.entries(u[grp] || {}).map(([k, t]) => h("tr", {}, h("td", {}, label + " " + k), h("td", {}, num(t.calls)), h("td", {}, num(t.input)),
+    h("td", {}, num(t.output)), h("td", {}, num(t.cache_read + t.cache_creation))));
+  return h("table", {}, h("thead", {}, h("tr", {}, ["", "Calls", "In", "Out", "Cached"].map(x => h("th", {}, x)))),
+    h("tbody", {}, h("tr", {}, h("td", {}, h("strong", {}, "Total")), h("td", {}, num(u.calls)), h("td", {}, num(u.input)), h("td", {}, num(u.output)), h("td", {}, num(u.cache_read + u.cache_creation))),
+      rows("by_model", "Model"), rows("by_stage", "Stage")));
+}
 const polName = p => p.name + (p.version ? " v" + p.version : "");
 
 /* ---- router ---- */
@@ -98,7 +111,8 @@ function route(){
   const parts = location.hash.replace(/^#\/?/, "").split("/");
   document.getElementById("nav-cases").className = ["", "new", "case"].includes(parts[0]) ? "on" : "";
   document.getElementById("nav-policies").className = ["policies", "policy"].includes(parts[0]) ? "on" : "";
-  const go = {"": casesView, new: newCaseView, case: caseView, policies: policiesView, policy: policyView}[parts[0]];
+  document.getElementById("nav-usage").className = parts[0] === "usage" ? "on" : "";
+  const go = {"": casesView, new: newCaseView, case: caseView, policies: policiesView, policy: policyView, usage: usageView}[parts[0]];
   (go || casesView)(parts[1]).catch(e => render(errBox(e.message), h("p", {}, h("a", {href: "#/"}, "← Back to cases"))));
 }
 window.addEventListener("hashchange", route);
@@ -214,7 +228,7 @@ async function policiesView(){
     h("div", {class: "spread"}, h("span", {class: "title"}, polName(p)),
       p.status === "draft" ? h("span", {class: "badge warn"}, "Draft: check and save") : h("span", {class: "badge ok"}, "Saved")),
     h("div", {class: "meta"}, h("span", {}, plural(p.rule_count, "rule")), p.effective && h("span", {}, "Effective " + p.effective),
-      h("span", {}, p.in_use ? "Used by " + plural(p.in_use, "case") : "Not used yet"), h("span", {}, "Added " + when(p.created))))) :
+      h("span", {}, p.in_use ? "Used by " + plural(p.in_use, "case") : "Not used yet"), h("span", {}, "Reading it: " + tokens(p.usage)), h("span", {}, "Added " + when(p.created))))) :
     [h("div", {class: "card empty"}, "No policies yet. Add one below.")];
   render(h("h2", {}, "Policies"), ...list, form);
 }
@@ -237,11 +251,28 @@ async function policyView(id){
     p.status === "draft" && h("p", {class: "card"}, "This is how the policy was read. Check that the rules match your document before saving. Nothing can use it until it is saved."),
     p.manual_review_rules.length ? h("p", {class: "badge warn"}, plural(p.manual_review_rules.length, "rule") + " will always be left for a person to check: " + p.manual_review_rules.join(", ")) : null,
     h("div", {class: "row top"}, buttons), p.status === "published" && p.in_use ? h("small", {}, "Used by " + plural(p.in_use, "case") + ", so it cannot be deleted.") : null, err,
+    h("h3", {}, "Token usage to read this policy"), h("div", {class: "card"}, p.usage.calls ? usageTable(p.usage) : h("span", {class: "mut"}, "No usage recorded: the rules were reused from a copy already read, or this policy was saved before usage tracking existed.")),
     h("h3", {}, "Rules (" + p.rules.length + ")"), h("div", {class: "card"}, h("table", {}, h("tbody", {}, p.rules.map(rule)))),
     h("h3", {}, "Application form fields (" + p.form_fields.length + ")"),
     h("div", {class: "card"}, h("table", {}, h("tbody", {}, p.form_fields.map(f => h("tr", {}, h("td", {}, h("span", {class: "code"}, f.id)), h("td", {}, f.name)))))),
     h("h3", {}, "Required documents (" + p.required_documents.length + ")"),
     h("div", {class: "card"}, h("table", {}, h("tbody", {}, p.required_documents.map(d => h("tr", {}, h("td", {}, h("span", {class: "code"}, d.id)), h("td", {}, d.name, h("div", {class: "mut"}, d.requirement))))))));
+}
+
+/* ---- Usage ---- */
+async function usageView(){
+  const o = await api("/api/usage");
+  const rowOf = (name, sub, u, href) => h("tr", {}, h("td", {}, h("a", {href}, name), sub ? h("div", {class: "mut"}, sub) : null), h("td", {}, num(u.calls)), h("td", {}, num(u.input)), h("td", {}, num(u.output)), h("td", {}, num(u.cache_read + u.cache_creation)));
+  const head = ["", "Calls", "In", "Out", "Cached"].map(x => h("th", {}, x));
+  render(h("h2", {}, "Token usage"),
+    h("p", {class: "mut"}, "Tokens only. Usage belongs to its policy or case and is removed when that item is deleted."),
+    h("div", {class: "card"}, h("div", {class: "spread"}, h("span", {}, h("strong", {}, "Reading policies: "), tokens(o.policies_total)),
+      h("span", {}, h("strong", {}, "Reviewing cases: "), tokens(o.cases_total)), h("span", {}, h("strong", {}, "Everything: "), tokens(o.total)))),
+    h("h3", {}, "By model and stage"), h("div", {class: "card"}, usageTable(o.total)),
+    h("h3", {}, "Policies (" + o.policies.length + ")"),
+    o.policies.length ? h("div", {class: "card"}, h("table", {}, h("thead", {}, h("tr", {}, head)), h("tbody", {}, o.policies.map(p => rowOf(polName(p), p.status === "draft" ? "Draft" : "", p.usage, "#/policy/" + p.id))))) : h("div", {class: "card empty"}, "No policies."),
+    h("h3", {}, "Cases (" + o.cases.length + ")"),
+    o.cases.length ? h("div", {class: "card"}, h("table", {}, h("thead", {}, h("tr", {}, head)), h("tbody", {}, o.cases.map(c => rowOf(c.name, "All reviews", c.usage, "#/case/" + c.id))))) : h("div", {class: "card empty"}, "No cases."));
 }
 
 /* ---- Case detail ---- */
@@ -375,6 +406,11 @@ async function caseView(id){
             if (confirm("Remove " + d.name + " from this case?")) act(() => api("/api/cases/" + enc + "/files/" + encodeURIComponent(d.name), {method: "DELETE"}), err); }}, "Remove")));
     });
     nodes.push(h("h3", {}, "Documents (" + docs.length + ")"), h("ul", {class: "card docs"}, rows));
+    const cu = c.usage;
+    nodes.push(h("h3", {}, "Token usage"), h("div", {class: "card"},
+      h("div", {}, h("strong", {}, "Last review: "), usageText(cu.last_run), cu.last_run.calls ? null : h("span", {class: "mut"}, " (files already read before, so nothing was spent)")),
+      h("div", {style: "margin-top:4px"}, h("strong", {}, "All reviews of this case: "), usageText(cu.lifetime), h("span", {class: "mut"}, " · " + plural(cu.runs, "review"))),
+      cu.lifetime.calls ? h("details", {style: "margin-top:8px"}, h("summary", {}, "By model and stage (all reviews)"), usageTable(cu.lifetime)) : null));
     box.replaceChildren(...nodes.filter(n => n != null && n !== false));
     clearInterval(timer);
     if (busy) timer = setInterval(() => draw().catch(() => {}), 1500);

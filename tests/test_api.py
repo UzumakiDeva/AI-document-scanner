@@ -33,7 +33,7 @@ def dead(**k):
 @pytest.fixture
 def client(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
-    appmod.app.state.policy_compiler = lambda text: SPEC
+    appmod.app.state.policy_compiler = lambda text, ledger=None: SPEC
     appmod.app.state.runner = good_runner
     c = TestClient(appmod.app)
     r = c.post("/api/policies", data={"name": "Lending"}, files={"file": ("p.pdf", POLICY.read_bytes(), "application/pdf")})

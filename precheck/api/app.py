@@ -13,6 +13,8 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from precheck.agents import orchestrator
 from precheck.api import policies as policies_api
 from precheck.core import case_store as cs
+from precheck.core import policy_library as lib
+from precheck.core import usage
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -99,6 +101,28 @@ def view_file(case_id: str, filename: str):
     return FileResponse(_call(cs.file_path, case_id, filename), media_type="application/pdf",
                         headers={"Content-Disposition": "inline", "X-Content-Type-Options": "nosniff",
                                  "Content-Security-Policy": "default-src 'none'; frame-ancestors 'self'"})
+
+
+@app.get("/api/usage")
+def usage_overview():
+    """Tokens by policy and by case, plus totals split by model and stage. Computed from each item's own
+    folder, so a deleted policy or case no longer appears."""
+    policies = [{"id": p["id"], "name": p["name"], "version": p["version"], "status": p["status"], "usage": p["usage"]}
+                for p in lib.list_policies()]
+    cases = [{"id": c["id"], "name": c["name"], "state": c["state"], "usage": usage.read_case(cs.case_dir(c["id"]))["lifetime"]}
+             for c in cs.list_cases()]
+    total = usage.empty_summary()
+    for row in policies + cases:
+        total = usage.merge(total, row["usage"])
+    return {"total": total, "policies": policies, "cases": cases,
+            "policies_total": _sum([p["usage"] for p in policies]), "cases_total": _sum([c["usage"] for c in cases])}
+
+
+def _sum(rows: list[dict]) -> dict:
+    t = usage.empty_summary()
+    for r in rows:
+        t = usage.merge(t, r)
+    return t
 
 
 @app.get("/api/cases/{case_id}/status")

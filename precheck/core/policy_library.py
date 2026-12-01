@@ -13,6 +13,8 @@ import uuid
 from pathlib import Path
 
 from precheck.agents.policy import policy_hash, policy_text
+from precheck.core import usage
+from precheck.core.llm import Ledger
 from precheck.core.policy_spec import PolicySpec
 
 ROOT = Path("out/policies")
@@ -66,7 +68,7 @@ def used_by(policy_id: str, cases: Path | None = None) -> list[str]:
 
 
 def _summary(m: dict) -> dict:
-    return {**m, "in_use": len(used_by(m["id"]))}
+    return {**m, "in_use": len(used_by(m["id"])), "usage": usage.read_policy(ROOT / m["id"])}
 
 
 def list_policies(status: str | None = None) -> list[dict]:
@@ -82,7 +84,7 @@ def list_policies(status: str | None = None) -> list[dict]:
 
 
 def create(pdf_bytes: bytes, name: str, compile_fn) -> dict:
-    """Store an uploaded policy as a draft. `compile_fn(text) -> PolicySpec` may raise (nothing is kept)."""
+    """Store an uploaded policy as a draft. `compile_fn(text, ledger) -> PolicySpec` may raise (nothing is kept)."""
     name = " ".join((name or "").split())[:80]
     if not name:
         raise PolicyError("Give the policy a name")
@@ -102,12 +104,14 @@ def create(pdf_bytes: bytes, name: str, compile_fn) -> dict:
             if m.get("sha") == h:
                 raise PolicyError(f"This policy is already saved as '{m['name']}' version {m['version']}", 409)
         try:
-            sp = compile_fn(text)
+            ledger = Ledger()
+            sp = compile_fn(text, ledger)
         except PolicyError:
             raise
         except Exception as e:
             raise PolicyError(f"The policy could not be turned into rules: {e}", 422)
         _write_json(d / "spec.json", json.loads(sp.model_dump_json()))
+        usage.write_policy(d, ledger.events)
         m = {"id": pid, "name": name, "version": None, "policy_version": sp.policy_version,
              "effective": sp.effective, "status": "draft", "sha": h, "created": time.time(),
              "published": None, "rule_count": len(sp.rules)}
