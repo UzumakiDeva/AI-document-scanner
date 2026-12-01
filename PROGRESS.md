@@ -4,7 +4,7 @@ Setup: `uv venv .venv && uv pip install -p .venv pydantic jsonschema pytest`; ru
 
 Plan: see `docs/PLAN.md`. Update this file with every commit.
 Principles: LLM = perception only; deterministic code = judgement; cost-first (Tier0 parsers -> Haiku -> Sonnet); every finding cites file+page.
-LLM auth: `precheck.core.llm.make_client` uses ANTHROPIC_API_KEY, else the Claude OAuth token (read-only from ~/.claude/.credentials.json). OAuth smoke test on 2025-12-01 got HTTP 429 on Haiku and Sonnet (no rate-limit headers): token not usable for direct API calls from this app; an API key is needed for live runs.
+LLM access (decided 2025-12-01): default backend is the Claude Agent SDK (`claude-agent-sdk`, bundled unmodified Claude Code binary, user's own Claude login; app never touches tokens). Direct API use of the OAuth token is NOT allowed by Anthropic policy (got 429), so that code was removed. `PRECHECK_LLM_BACKEND=api` + ANTHROPIC_API_KEY remains as an alternative. Policy caveat: Anthropic advises API keys for products built on the Agent SDK; fine for this personal prototype, use an API key for any shared deployment.
 Known gap: practice kit has PK-01..07 only (PK-08 absent).
 
 | # | Step | Status |
@@ -13,7 +13,7 @@ Known gap: practice kit has PK-01..07 only (PK-08 absent).
 | 1 | Pydantic models mirroring result_schema.json | DONE (tests/test_models.py: all 7 keys + sample validate) |
 | 2 | Eval harness vs answer keys | DONE (`python -m evals.score RESULT KEY`; honours also_acceptable, reports confident-wrong + source coverage) |
 | 3 | Ingest agent | DONE (text-first, scan detection, "Page X of Y" gap detection, lazy 150dpi grayscale render; 8 tests pass; practice packs have no gaps so gap logic is unit-tested only) |
-| 4 | Policy agent -> PolicySpec | DONE (PolicySpec + hand-written golden v1 + hash-cached compile with ID-set guard and one repair retry; 14 tests pass with a fake client; NOT yet run against the live API: no ANTHROPIC_API_KEY set) |
+| 4 | Policy agent -> PolicySpec | DONE (PolicySpec + hand-written golden v1 + hash-cached compile with ID-set guard and one repair retry; 14 tests pass with a fake client; live compile of policy_v1.pdf via Agent SDK verified: 10/10 rules match golden kind+params) |
 | 5 | Doc review agent (M1) | TODO |
 | 6 | Extraction agent + fact store | TODO |
 | 7 | Form / required docs agent (M2) | TODO |

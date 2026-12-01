@@ -3,6 +3,6 @@ name = "precheck"
 version = "0.1.0"
 description = "Precheck loan application review: pack + policy -> decision-ready case"
 requires-python = ">=3.11"
-dependencies = ["pydantic>=2", "fastapi", "uvicorn", "pymupdf", "anthropic", "python-multipart", "jsonschema"]
+dependencies = ["pydantic>=2", "fastapi", "uvicorn", "pymupdf", "claude-agent-sdk", "anthropic", "python-multipart", "jsonschema"]
 [project.optional-dependencies]
 dev = ["pytest"]

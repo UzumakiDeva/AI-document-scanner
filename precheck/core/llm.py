@@ -5,7 +5,6 @@ Tiers (config via env): MODEL_FAST for classification, MODEL_STRONG for policy c
 """
 import json
 import os
-import time
 from dataclasses import dataclass, field
 
 MODEL_FAST = os.getenv("PRECHECK_MODEL_FAST", "claude-haiku-5-5")
@@ -38,28 +37,6 @@ class Ledger:
         a["calls"] += 1; a["in"] += i; a["out"] += o
 
 
-def make_client():
-    """Auth precedence: ANTHROPIC_API_KEY, then a Claude OAuth token.
-
-    The OAuth token comes from CLAUDE_CODE_OAUTH_TOKEN or, if unset, is read (read-only, at call
-    time) from ~/.claude/.credentials.json. It is never copied into the repo, logged or refreshed
-    here; when it expires, re-login with Claude Code.
-    """
-    import anthropic
-    if os.getenv("ANTHROPIC_API_KEY"):
-        return anthropic.Anthropic()
-    token = os.getenv("CLAUDE_CODE_OAUTH_TOKEN")
-    if not token:
-        try:
-            cred = json.load(open(os.path.expanduser("~/.claude/.credentials.json")))["claudeAiOauth"]
-            if cred["expiresAt"] / 1000 < time.time():
-                raise RuntimeError("Claude OAuth token expired: run Claude Code to re-login")
-            token = cred["accessToken"]
-        except (OSError, KeyError, ValueError):
-            raise RuntimeError("No credentials: set ANTHROPIC_API_KEY or log in to Claude Code")
-    return anthropic.Anthropic(auth_token=token, default_headers={"anthropic-beta": "oauth-2025-04-20"})
-
-
 def _parse_json(text: str) -> dict:
     text = text.strip()
     if text.startswith("```"):
@@ -67,12 +44,51 @@ def _parse_json(text: str) -> dict:
     return json.loads(text)
 
 
+BACKEND = os.getenv("PRECHECK_LLM_BACKEND", "agent_sdk")  # "agent_sdk" | "api"
+
+
+def _sdk_call(model: str, system: str, user: str, ledger: "Ledger", agent: str) -> str:
+    """Claude Agent SDK backend: runs the bundled, unmodified Claude Code binary, which signs in
+    with the user's own Claude login. This app never reads, stores or forwards any token.
+    No tools, one turn, no user/project settings: a plain completion."""
+    import asyncio
+    from claude_agent_sdk import AssistantMessage, ClaudeAgentOptions, ResultMessage, TextBlock, query
+
+    opts = ClaudeAgentOptions(model=model, system_prompt=system, tools=[], max_turns=1,
+                              setting_sources=[], permission_mode="default")
+
+    async def go():
+        text, usage = [], None
+        async for m in query(prompt=user, options=opts):
+            if isinstance(m, AssistantMessage):
+                text += [b.text for b in m.content if isinstance(b, TextBlock)]
+            elif isinstance(m, ResultMessage):
+                usage = m
+                if m.is_error:
+                    raise RuntimeError(f"Claude call failed: {m.result}")
+        return "".join(text), usage
+
+    out, res = asyncio.run(go())
+    u = (res.usage or {}) if res else {}
+    ledger.add(agent, type("U", (), {"input_tokens": u.get("input_tokens", 0),
+                                     "output_tokens": u.get("output_tokens", 0),
+                                     "cache_read_input_tokens": u.get("cache_read_input_tokens", 0)}))
+    return out
+
+
 def complete_json(*, agent: str, model: str, system: str, user: str, ledger: Ledger,
                   client=None, max_tokens: int = 8000) -> dict:
-    """One call; `system` is marked cacheable so repeated calls reuse the prefix."""
+    """One JSON completion through the configured backend.
+
+    `client` (an Anthropic-style object) is for tests and for BACKEND="api"
+    (needs ANTHROPIC_API_KEY); the default backend is the Agent SDK.
+    """
     ledger.check()
+    if client is None and BACKEND == "agent_sdk":
+        return _parse_json(_sdk_call(model, system + "\nReturn JSON only.", user, ledger, agent))
     if client is None:
-        client = make_client()
+        import anthropic
+        client = anthropic.Anthropic()
     msg = client.messages.create(
         model=model, max_tokens=max_tokens, temperature=0,
         system=[{"type": "text", "text": system, "cache_control": {"type": "ephemeral"}}],
