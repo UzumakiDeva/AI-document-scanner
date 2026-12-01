@@ -157,3 +157,6 @@ page shows the last review and the lifetime total (re-runs add to it; a fully ca
 cost 0). Usage lives in the item's own folder, so deleting a policy or case deletes its usage. The Usage page
 (`/api/usage`) totals policies and cases separately, by model and by stage. Cases and policies processed before this
 step have no recorded usage beyond the totals already in a case's `status.json`.
+Reuse is visible too: when a reading is served from the cache the review records it as reused, and (for readings made
+after this feature) the tokens that reading originally cost, kept in a small file beside the cached reading. The page
+shows "saved about N tokens"; a reading cached earlier shows as reused with unknown original cost.

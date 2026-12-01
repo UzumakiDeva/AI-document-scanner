@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from precheck.agents.ingest import IngestedDoc, render_page_png
-from precheck.core import dates
+from precheck.core import dates, usage
 from precheck.core.llm import MODEL_FAST, MODEL_STRONG, Ledger, complete_json, complete_json_vision
 from precheck.core.models import DocumentResult
 
@@ -133,6 +133,10 @@ def _cache_get(key: str):
     return json.loads(p.read_text()) if p.exists() else None
 
 
+def _cost_path(key: str) -> Path:
+    return Path(".cache/docs") / f"{key}.usage.json"
+
+
 def _cache_put(key: str, d: dict):
     Path(".cache/docs").mkdir(parents=True, exist_ok=True)
     (Path(".cache/docs") / f"{key}.json").write_text(json.dumps(d))
@@ -147,8 +151,9 @@ def read_document(doc: IngestedDoc, pdf_path: Path, ledger: Ledger, llm=complete
     cached = _cache_get(doc.sha256)
     if cached:
         if cached["m"] != "text":  # a model reading was reused (plain-text templates never needed a model)
-            ledger.reuse("doc_review")
+            ledger.reuse("doc_review", usage.read_sidecar(_cost_path(doc.sha256)))
         return cached["f"], cached["m"]
+    n0 = len(ledger.events)
     if doc.is_scan:
         raw = vision(agent="doc_review", model=MODEL_STRONG, system=SYSTEM, ledger=ledger,
                      user="Review this scanned document.", image_paths=[_scan_image(doc, pdf_path)])
@@ -165,6 +170,7 @@ def read_document(doc: IngestedDoc, pdf_path: Path, ledger: Ledger, llm=complete
                       user="DOCUMENT TEXT:\n" + doc.text[:6000])
             out = (_clean(raw), "llm_text")
     _cache_put(doc.sha256, {"f": out[0], "m": out[1]})
+    usage.write_sidecar(_cost_path(doc.sha256), ledger.events[n0:])
     return out
 
 

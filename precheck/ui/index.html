@@ -93,8 +93,13 @@ function stateBadge(c){
 }
 const num = n => (n || 0).toLocaleString();
 const tokens = u => num(u.input + u.output) + " tokens";
+function savedText(u){
+  const sv = u && u.saved || {}, tok = (sv.input || 0) + (sv.output || 0);
+  if (!u || !u.reused) return "";
+  return tok ? "saved about " + num(tok) + " tokens" + (sv.unknown ? " (+ " + sv.unknown + " with unknown original cost)" : "") : "original cost not recorded";
+}
 function usageText(u){
-  const re = u && u.reused ? plural(u.reused, "reading") + " reused from earlier" : "";
+  const re = u && u.reused ? plural(u.reused, "reading") + " reused (" + savedText(u) + ")" : "";
   if (!u || !u.calls) return u && u.reused ? "No model calls: " + re : "No model calls";
   return plural(u.calls, "call") + (u.failed ? " (" + u.failed + " failed)" : "") + " · " + num(u.input) + " in · " + num(u.output) + " out · " + num(u.cache_read + u.cache_creation) + " cached" + (re ? " · " + re : "");
 }
@@ -268,7 +273,8 @@ async function usageView(){
   render(h("h2", {}, "Token usage"),
     h("p", {class: "mut"}, "Tokens only. Usage belongs to its policy or case and is removed when that item is deleted."),
     h("div", {class: "card"}, h("div", {class: "spread"}, h("span", {}, h("strong", {}, "Reading policies: "), tokens(o.policies_total)),
-      h("span", {}, h("strong", {}, "Reviewing cases: "), tokens(o.cases_total)), h("span", {}, h("strong", {}, "Everything: "), tokens(o.total)))),
+      h("span", {}, h("strong", {}, "Reviewing cases: "), tokens(o.cases_total)), h("span", {}, h("strong", {}, "Everything: "), tokens(o.total))),
+      o.total.reused ? h("div", {class: "mut", style: "margin-top:6px"}, "Reuse: " + plural(o.total.reused, "reading") + " served from earlier work, " + savedText(o.total) + ".") : null),
     h("h3", {}, "By model and stage"), h("div", {class: "card"}, usageTable(o.total)),
     h("h3", {}, "Policies (" + o.policies.length + ")"),
     o.policies.length ? h("div", {class: "card"}, h("table", {}, h("thead", {}, h("tr", {}, head)), h("tbody", {}, o.policies.map(p => rowOf(polName(p), p.status === "draft" ? "Draft" : "", p.usage, "#/policy/" + p.id))))) : h("div", {class: "card empty"}, "No policies."),

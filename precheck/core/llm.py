@@ -25,13 +25,21 @@ class Ledger:
     by_agent: dict = field(default_factory=dict)
     events: list = field(default_factory=list)
     reused: dict = field(default_factory=dict)   # stage -> readings served from the cache (a model call avoided)
+    saved: dict = field(default_factory=dict)    # tokens those readings originally cost (when known)
+    saved_unknown: int = 0                       # reused readings whose original cost was not recorded
 
     def check(self):
         if self.max_calls is not None and self.calls >= self.max_calls:
             raise BudgetExceeded(f"call budget {self.max_calls} reached")
 
-    def reuse(self, agent: str):
+    def reuse(self, agent: str, saved: dict | None = None):
+        """A cached reading was used instead of a model call. `saved` = what that reading originally cost."""
         self.reused[agent] = self.reused.get(agent, 0) + 1
+        if not saved:
+            self.saved_unknown += 1
+            return
+        for k, v in saved.items():
+            self.saved[k] = self.saved.get(k, 0) + (v or 0)
 
     def add(self, agent: str, usage, model: str | None = None, ok: bool = True):
         """Record one call. Failed calls (ok=False) are recorded too: they can still spend tokens."""

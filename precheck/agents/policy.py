@@ -15,6 +15,7 @@ from pathlib import Path
 import pymupdf
 from pydantic import ValidationError
 
+from precheck.core import usage
 from precheck.core.llm import MODEL_STRONG, Ledger, complete_json
 from precheck.core.policy_spec import PolicySpec, ids_in_text
 
@@ -57,13 +58,13 @@ def compile_policy(text: str, *, ledger: Ledger | None = None, client=None,
     cached = cache_dir / f"{h}.json"
     if cached.exists():
         if ledger is not None:
-            ledger.reuse("policy")
+            ledger.reuse("policy", usage.read_sidecar(cache_dir / f"{h}.usage.json"))
         return PolicySpec.model_validate_json(cached.read_text())
     ledger = ledger or Ledger()
     want_ids = ids_in_text(text)
     if not want_ids:
         raise PolicyCompileError("no AF-/RD-/EL-/VR- ids found: not a recognisable policy")
-    user, problem = f"POLICY TEXT:\n{text}", None
+    user, problem, n0 = f"POLICY TEXT:\n{text}", None, len(ledger.events)
     for attempt in range(2):
         raw = complete_json(agent="policy", model=MODEL_STRONG, system=SYSTEM + _example(),
                             user=user + (f"\n\nPREVIOUS ATTEMPT WAS REJECTED: {problem}\nFix it." if problem else ""),
@@ -79,6 +80,7 @@ def compile_policy(text: str, *, ledger: Ledger | None = None, client=None,
             continue
         cache_dir.mkdir(parents=True, exist_ok=True)
         cached.write_text(spec.model_dump_json(indent=1))
+        usage.write_sidecar(cache_dir / f"{h}.usage.json", ledger.events[n0:])
         return spec
     raise PolicyCompileError(f"policy could not be compiled reliably: {problem}")
 

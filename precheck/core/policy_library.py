@@ -111,7 +111,7 @@ def create(pdf_bytes: bytes, name: str, compile_fn) -> dict:
         except Exception as e:
             raise PolicyError(f"The policy could not be turned into rules: {e}", 422)
         _write_json(d / "spec.json", json.loads(sp.model_dump_json()))
-        usage.write_policy(d, ledger.events, ledger.reused)
+        usage.write_policy(d, ledger.events, ledger.reused, ledger.saved, ledger.saved_unknown)
         m = {"id": pid, "name": name, "version": None, "policy_version": sp.policy_version,
              "effective": sp.effective, "status": "draft", "sha": h, "created": time.time(),
              "published": None, "rule_count": len(sp.rules)}

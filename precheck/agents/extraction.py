@@ -16,7 +16,7 @@ from pathlib import Path
 
 from precheck.agents.doc_review import DocReview, _scan_image, norm
 from precheck.agents.ingest import IngestedDoc
-from precheck.core import dates
+from precheck.core import dates, usage
 from precheck.core.llm import MODEL_FAST, MODEL_STRONG, Ledger, complete_json, complete_json_vision
 from precheck.core.models import Fact, Source
 from precheck.core.policy_spec import PolicySpec
@@ -207,9 +207,11 @@ def _llm_extract(doc, rev, want: list, spec, pdf_path, ledger, llm, vision, incl
         q["form_fields_wanted"] = {f.id: f.name for f in spec.form_fields}
     key = f".cache/facts/{doc.sha256}_{'-'.join(sorted(f.id for f in want))}{'_F' if include_form else ''}.json"
     kp = Path(key)
+    cost = kp.with_name(kp.stem + ".usage.json")
     if kp.exists():
-        ledger.reuse("extraction")
+        ledger.reuse("extraction", usage.read_sidecar(cost))
         return json.loads(kp.read_text())
+    n0 = len(ledger.events)
     user = "Extract this:\n" + json.dumps(q)
     if doc.is_scan:
         raw = vision(agent="extraction", model=MODEL_STRONG, system=SYSTEM, user=user, ledger=ledger,
@@ -219,6 +221,7 @@ def _llm_extract(doc, rev, want: list, spec, pdf_path, ledger, llm, vision, incl
                   user=user + "\nDOCUMENT TEXT:\n" + doc.text[:8000])
     kp.parent.mkdir(parents=True, exist_ok=True)
     kp.write_text(json.dumps(raw))
+    usage.write_sidecar(cost, ledger.events[n0:])
     return raw
 
 

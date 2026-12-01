@@ -96,6 +96,9 @@ def test_case_usage_last_run_and_lifetime_grow_with_reruns(client):
     assert u2["runs"] == 2
     assert u2["last_run"]["calls"] == 0                                # the re-run was served from cache: cost 0
     assert u2["last_run"]["reused"] > 0                                # ...and the page can say why it was free
+    n = u1["last_run"]["calls"]
+    assert (u2["last_run"]["saved"]["output"], u2["last_run"]["saved"]["input"], u2["last_run"]["saved"]["calls"]) == (200 * n, 8 * n, n)
+    assert u2["last_run"]["saved"]["unknown"] == 0
     assert {k: u2["lifetime"][k] for k in ("calls", "input", "output")} == {k: u1["lifetime"][k] for k in ("calls", "input", "output")}
     import shutil
     shutil.rmtree(".cache")                                            # forget the readings: the next run pays again
@@ -145,3 +148,35 @@ def test_reused_policy_reading_is_reported_not_hidden(client):
     pid = upload_policy(client)
     u = client.get(f"/api/policies/{pid}").json()["usage"]
     assert u["calls"] == 0 and u["reused"] == 1
+
+
+def test_reuse_of_a_reading_without_recorded_cost_is_counted_as_unknown(client):
+    cid = make_case(client, upload_policy(client))
+    for f in Path(".cache/docs").glob("*.usage.json"):   # as for readings cached before costs were recorded
+        f.unlink()
+    client.post(f"/api/cases/{cid}/rerun")
+    wait(client, cid)
+    u = client.get(f"/api/cases/{cid}").json()["usage"]["last_run"]
+    assert u["calls"] == 0 and u["reused"] > 0 and u["saved"]["unknown"] == u["reused"] and u["saved"]["output"] == 0
+
+
+def test_policy_reuse_reports_original_compile_cost(client):
+    from precheck.agents import policy as policy_agent
+    def real_cache_compiler(text, ledger=None):
+        # first call "compiles" (records 3000 output tokens); later calls hit the cache and report what it cost
+        h = policy_agent.policy_hash(text)
+        cache = Path(".cache/policy"); cache.mkdir(parents=True, exist_ok=True)
+        if (cache / f"{h}.json").exists():
+            return policy_agent.compile_policy(text, ledger=ledger)
+        n0 = len(ledger.events)
+        ledger.add("policy", U(50, 3000, 0, 7000), "claude-sonnet-5-5")
+        (cache / f"{h}.json").write_text(SPEC.model_dump_json())
+        usage.write_sidecar(cache / f"{h}.usage.json", ledger.events[n0:])
+        return SPEC
+    appmod.app.state.policy_compiler = real_cache_compiler
+    p1 = upload_policy(client)
+    assert client.get(f"/api/policies/{p1}").json()["usage"]["output"] == 3000
+    client.delete(f"/api/policies/{p1}")
+    p2 = upload_policy(client)
+    u = client.get(f"/api/policies/{p2}").json()["usage"]
+    assert u["calls"] == 0 and u["reused"] == 1 and u["saved"]["output"] == 3000 and u["saved"]["unknown"] == 0
