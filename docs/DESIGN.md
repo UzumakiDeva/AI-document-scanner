@@ -57,8 +57,8 @@ from a closed set of nine generic checkers (`age_min`, `age_max_at_end`, `equals
 
 ## 4. Consistency
 
-- Temperature 0 and strict JSON, but the real guarantee is structural: decisions are code.
-- Results are cached by file hash and policy hash; re-running a pack gives byte-identical output.
+- Strict JSON output with validation. Temperature 0 is set only on the direct-API backend; the Agent SDK backend does not expose it, so model wording can vary between cold runs. The real guarantee is structural: decisions are code, so a different reading can change a cited value but not how a rule is applied.
+- Results are cached by file hash and policy hash; re-running a pack against a warm cache gives identical output (verified: same pack twice, identical apart from the case id). A cold re-run repeats the model readings and is not guaranteed to match them exactly.
 - Every output is validated (enums, ISO dates; a model page number outside the document is replaced and the
   fact marked lower-confidence). Invalid model output degrades to `undetermined`/absent, never to a guess.
 - Name matching follows the policy literally (case and spacing only). Duplicates: later file name is the
@@ -78,7 +78,7 @@ On the 7 practice packs a cold run needs about 11 model calls in total: 1 policy
 1. Tier 0: regex/template parsing of digital PDFs (no model).
 2. Tier 1: one Haiku text call for a document the templates cannot place.
 3. Tier 2: Sonnet only for scans and the one-time policy compile.
-4. Scans are read once; extraction reuses that reading (ID name/date of birth), never re-reads.
+4. A scanned ID is read once; extraction reuses that reading (name, date of birth). A scanned payslip, statement or letter needs a second vision call for its facts, so scans of those types cost two calls each (not exercised by the practice packs).
 5. Caches: policy spec by policy hash, file reading by file hash, extraction by file hash + requested facts.
    A rerun under a revised policy pays only for what changed (the dry run made 0 calls).
 6. Per-case call budget; when it is reached the remaining items degrade to review. If no call succeeds at all
