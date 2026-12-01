@@ -12,7 +12,7 @@ Known gap: practice kit has PK-01..07 only (PK-08 absent).
 | 1 | Pydantic models mirroring result_schema.json | DONE (tests/test_models.py: all 7 keys + sample validate) |
 | 2 | Eval harness vs answer keys | DONE (`python -m evals.score RESULT KEY`; honours also_acceptable, reports confident-wrong + source coverage) |
 | 3 | Ingest agent | DONE (text-first, scan detection, "Page X of Y" gap detection, lazy 150dpi grayscale render; 8 tests pass; practice packs have no gaps so gap logic is unit-tested only) |
-| 4 | Policy agent -> PolicySpec | TODO |
+| 4 | Policy agent -> PolicySpec | DONE (PolicySpec + hand-written golden v1 + hash-cached compile with ID-set guard and one repair retry; 14 tests pass with a fake client; NOT yet run against the live API: no ANTHROPIC_API_KEY set) |
 | 5 | Doc review agent (M1) | TODO |
 | 6 | Extraction agent + fact store | TODO |
 | 7 | Form / required docs agent (M2) | TODO |
