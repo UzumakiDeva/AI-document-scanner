@@ -1,9 +1,279 @@
-"""Extraction agent: extract only the facts the PolicySpec needs into the fact store.
+"""Extraction agent: build the fact store the rules need, with file+page for every value.
 
-Status: STUB (see PROGRESS.md step 6).
-Contract: pure function over typed inputs from precheck.core.models; cite file+page for every finding.
+Spec-driven: only facts in `spec.fact_ids_needed()` are extracted (cost control).
+Tiers per file, cheapest first:
+  reuse   photo_id facts come from the doc-review result (scan already read once).
+  Tier 0  regex on the known templates (no LLM).
+  LLM     ONE call per file for whatever Tier 0 could not produce (text -> Haiku, scan -> Sonnet),
+          prompted from the spec's own fact descriptions, so a revised policy's new facts work too.
+Only the applicant's own, non-duplicate documents are read; nothing is estimated. A value that
+cannot be found is simply absent, and the rules engine turns absence into needs_review.
 """
+import json
+import re
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from precheck.agents.doc_review import DocReview, _scan_image, norm
+from precheck.agents.ingest import IngestedDoc
+from precheck.core import dates
+from precheck.core.llm import MODEL_FAST, MODEL_STRONG, Ledger, complete_json, complete_json_vision
+from precheck.core.models import Fact, Source
+from precheck.core.policy_spec import PolicySpec
+
+# ------------------------------------------------------------------ form layout (Harbourline PL-APP-01)
+LABELS = {"Full name": "AF-01", "Date of birth": "AF-02", "Current address": "AF-03",
+          "Contact phone number": "AF-04", "Employer name": "AF-05", "Employment start date": "AF-06",
+          "Employment type (tick one)": "AF-07", "Net monthly income after tax": "AF-08",
+          "Loan amount requested": "AF-09a", "Loan term (months)": "AF-09b",
+          "Applicant signature": "AF-10a", "Date signed": "AF-10b"}
+STOP = set(LABELS) | {"Loan purpose (optional)"}
+_STOP_RE = re.compile(r"^(\d\.\s|FOR OFFICE USE|Income must|Harbourline|Received on|Application reference|Channel)", re.I)
+TYPES = ["Permanent", "Fixed-term contract", "Self-employed", "Other"]
 
 
-def run(*args, **kwargs):
-    raise NotImplementedError("extraction agent not implemented yet")
+@dataclass
+class RawField:
+    id: str
+    status: str            # present | missing | unreadable
+    value: object
+    page: int
+
+
+@dataclass
+class FactStore:
+    facts: list[Fact] = field(default_factory=list)
+    form: dict[str, RawField] = field(default_factory=dict)
+    llm_files: list[str] = field(default_factory=list)
+
+    def get(self, fact_id: str, period: str | None = None) -> list[Fact]:
+        return [f for f in self.facts if f.name == fact_id and (period is None or f.period == period)]
+
+    def add(self, name, value, file, page, period=None, conf=1.0):
+        if value is None or value == "":
+            return
+        if any(f.name == name and f.source.file == file and f.period == period for f in self.facts):
+            return
+        self.facts.append(Fact(name=name, value=value, source=Source(file=file, page=page), period=period,
+                               confidence=conf))
+
+
+def canon_type(s):
+    """Map free text ('Permanent, full-time', 'fixed-term') to the form's option names; unknown -> as written."""
+    if not s:
+        return None
+    low = s.lower()
+    for key, name in (("permanent", "Permanent"), ("fixed", "Fixed-term contract"),
+                      ("self", "Self-employed"), ("temporary", "Fixed-term contract")):
+        if low.startswith(key) or f" {key}" in f" {low}":
+            return name
+    return s.strip()
+
+
+def money(s):
+    m = re.search(r"-?[\d,]+(?:\.\d+)?", s or "")
+    return float(m.group().replace(",", "")) if m else None
+
+
+def _lines(t):
+    return [x.strip() for x in t.splitlines() if x.strip()]
+
+
+def _val(lines, label):
+    """Value printed after `label`; None when blank (next line is another label/section)."""
+    for i, ln in enumerate(lines):
+        if ln == label:
+            nxt = lines[i + 1] if i + 1 < len(lines) else None
+            return None if nxt is None or nxt in STOP or _STOP_RE.match(nxt) else nxt
+    return None
+
+
+def _has(lines, label):
+    return label in lines
+
+
+def parse_form_page(text: str) -> dict:
+    """Raw form fields on one page: {AF-id or part: value|None}; keys only for labels on the page."""
+    L = _lines(text)
+    out = {}
+    for label, afid in LABELS.items():
+        if not _has(L, label):
+            continue
+        if afid == "AF-07":
+            i = L.index(label)
+            seg = []
+            for x in L[i + 1:]:
+                if _STOP_RE.match(x):
+                    break
+                seg.append(x)
+            pick = next((seg[j + 1] for j, x in enumerate(seg[:-1]) if x.upper() == "X" and seg[j + 1] in TYPES), None)
+            out[afid] = pick
+        elif afid == "AF-10a":
+            i = L.index(label)
+            seg = []
+            for x in L[i + 1:]:
+                if _STOP_RE.match(x):
+                    break
+                seg.append(x)
+            body = [x for x in seg if x != "Date signed"]
+            out["AF-10a"] = next((x for x in body if not dates.parse_date(x)), None)
+            out["AF-10b"] = next((x for x in body if dates.parse_date(x)), None)
+        elif afid == "AF-10b":
+            continue
+        else:
+            out[afid] = _val(L, label)
+    m = re.search(r"Received on:\s*(\d{1,2} \w{3} \d{4})", text)
+    if m:
+        out["received_on"] = m[1]
+    return out
+
+
+def tier0_form(doc: IngestedDoc) -> tuple[dict, dict] | None:
+    """-> (raw AF fields {id: RawField}, facts {fact_id: (value, page)}) or None if not the template."""
+    parts: dict = {}
+    for p in doc.pages:
+        for k, v in parse_form_page(p.text).items():
+            parts.setdefault(k, (v, p.number))
+    if "AF-01" not in parts or "AF-09a" not in parts:
+        return None
+    g = lambda k: parts.get(k, (None, 1))
+    amount, term = money(g("AF-09a")[0]), money(g("AF-09b")[0])
+    both = amount is not None and term is not None
+    sig, sdate = g("AF-10a")[0], dates.iso(g("AF-10b")[0])
+    vals = {
+        "AF-01": g("AF-01"), "AF-02": (dates.iso(g("AF-02")[0]), g("AF-02")[1]), "AF-03": g("AF-03"),
+        "AF-04": g("AF-04"), "AF-05": g("AF-05"), "AF-06": (dates.iso(g("AF-06")[0]), g("AF-06")[1]),
+        "AF-07": g("AF-07"), "AF-08": (money(g("AF-08")[0]), g("AF-08")[1]),
+        "AF-09": (f"{amount:.2f} over {int(term)} months" if both else None, g("AF-09a")[1]),
+        "AF-10": (sdate if sig and sdate else None, g("AF-10a")[1]),
+    }
+    raw = {k: RawField(k, "present" if v is not None else "missing", v, pg) for k, (v, pg) in vals.items()}
+    facts = {
+        "name_on_form": vals["AF-01"], "date_of_birth_on_form": vals["AF-02"], "employer_on_form": vals["AF-05"],
+        "employment_start_date": vals["AF-06"], "employment_type": vals["AF-07"],
+        "declared_net_monthly_income": vals["AF-08"],
+        "loan_amount": (amount, g("AF-09a")[1]), "loan_term_months": (int(term) if term else None, g("AF-09b")[1]),
+        "submission_date": (dates.iso(parts["received_on"][0]) if "received_on" in parts else None,
+                            parts.get("received_on", (None, 2))[1]),
+    }
+    return raw, facts
+
+
+# ------------------------------------------------------------------ other templates
+RETURNED = re.compile(r"\b(returned|unpaid|rejected|dishono[u]?red|bounced|insufficient funds|failed payment)\b", re.I)
+
+
+def tier0_other(doc: IngestedDoc, rev: DocReview) -> dict:
+    """{fact_id: (value, page)} for payslip / bank_statement / employment_letter templates."""
+    t, out = rev.result.type, {}
+    if t == "payslip":
+        out["employer_on_payslip"] = (rev.extra.get("employer") or rev.result.issuer, 1)
+        for p in doc.pages:
+            L = _lines(p.text)
+            for i, x in enumerate(L[:-1]):
+                if x.lower() == "net pay" and money(L[i + 1]) is not None:
+                    out["net_pay"] = (money(L[i + 1]), p.number)
+    elif t == "bank_statement" and "current account statement" in doc.text.lower():
+        n, page = 0, 1
+        for p in doc.pages:
+            for x in _lines(p.text):
+                if RETURNED.search(x):
+                    n, page = n + 1, p.number
+        out["returned_items"] = (n, page)
+    elif t == "employment_letter":
+        out["employment_type"] = (rev.extra.get("employment_type"), 1)
+        out["employment_start_date"] = (rev.extra.get("employment_start_date"), 1)
+        out["employment_type"] = (canon_type(out["employment_type"][0]), 1)
+    elif t == "photo_id":
+        out["name_on_id"] = (rev.person_name, 1)
+        dob = rev.extra.get("date_of_birth")
+        out["date_of_birth"] = (dob, 1)
+        out["date_of_birth_on_id"] = (dob, 1)
+    return out
+
+
+# ------------------------------------------------------------------ LLM fallback
+SYSTEM = """You extract specific facts from one loan-application document. Return one JSON object:
+{"facts": {"<fact_id>": {"value": <string|number|null>, "page": <1-based page>}}, "form_fields": {"AF-nn": {"status": "present"|"missing"|"unreadable", "value": <string|number|null>, "page": n}}}
+Rules: report only what is printed; never estimate or infer. If a value is absent use value null. If it is there but cannot be read use null
+(for form fields status "unreadable"; a blank field is "missing"). Dates YYYY-MM-DD, months YYYY-MM, money as plain numbers,
+counts as integers. `form_fields` only for the application form (omit otherwise). Net/returned-payment counts etc. exactly as defined."""
+
+
+def _llm_extract(doc, rev, want: list, spec, pdf_path, ledger, llm, vision, include_form) -> dict:
+    q = {"file_type": rev.result.type, "facts_wanted": {f.id: f.description for f in want}}
+    if include_form:
+        q["form_fields_wanted"] = {f.id: f.name for f in spec.form_fields}
+    key = f".cache/facts/{doc.sha256}_{'-'.join(sorted(f.id for f in want))}{'_F' if include_form else ''}.json"
+    kp = Path(key)
+    if kp.exists():
+        return json.loads(kp.read_text())
+    user = "Extract this:\n" + json.dumps(q)
+    if doc.is_scan:
+        raw = vision(agent="extraction", model=MODEL_STRONG, system=SYSTEM, user=user, ledger=ledger,
+                     image_paths=[_scan_image(doc, pdf_path)])
+    else:
+        raw = llm(agent="extraction", model=MODEL_FAST, system=SYSTEM, ledger=ledger,
+                  user=user + "\nDOCUMENT TEXT:\n" + doc.text[:8000])
+    kp.parent.mkdir(parents=True, exist_ok=True)
+    kp.write_text(json.dumps(raw))
+    return raw
+
+
+def _coerce(f, v):
+    if v is None:
+        return None
+    try:
+        if f.type == "number":
+            return float(v) if not isinstance(v, str) else money(v)
+        if f.type == "count":
+            return int(v)
+        if f.type == "date":
+            return v if dates.valid_iso_date(v) else dates.iso(str(v))
+        return str(v).strip() or None
+    except (TypeError, ValueError):
+        return None
+
+
+def extract(spec: PolicySpec, reviews: list[DocReview], docs: list[IngestedDoc], folder: str | Path,
+            ledger: Ledger | None = None, llm=complete_json, vision=complete_json_vision) -> FactStore:
+    ledger, folder, store = ledger or Ledger(), Path(folder), FactStore()
+    needed = {f.id: f for f in spec.facts if f.id in spec.fact_ids_needed()}
+    by_file = {d.file: d for d in docs}
+    for rev in reviews:
+        r, doc = rev.result, by_file[rev.result.file]
+        if r.duplicate_of or r.relevant != "yes" or r.type not in {"application_form", "photo_id", "payslip",
+                                                                     "bank_statement", "employment_letter"}:
+            continue
+        want = [f for f in needed.values() if r.type in f.from_docs]
+        if not want and r.type != "application_form":
+            continue
+        got: dict = {}
+        if r.type == "application_form" and not doc.is_scan:
+            t = tier0_form(doc)
+            if t:
+                store.form.update(t[0])
+                got = t[1]
+        else:
+            got = tier0_other(doc, rev)
+        period = r.date_or_period if r.type in ("payslip", "bank_statement") else None
+        for fid, (v, pg) in got.items():
+            if fid in needed and r.type in needed[fid].from_docs:
+                store.add(fid, _coerce(needed[fid], v), r.file, pg, period if needed[fid].per_period else None)
+        missing = [f for f in want if not store.get(f.id) or all(x.source.file != r.file for x in store.get(f.id))]
+        need_form = r.type == "application_form" and not store.form
+        if missing or need_form:
+            raw = _llm_extract(doc, rev, missing, spec, folder / r.file, ledger, llm, vision, need_form)
+            store.llm_files.append(r.file)
+            for f in missing:
+                e = (raw.get("facts") or {}).get(f.id) or {}
+                pg = e.get("page") if isinstance(e.get("page"), int) and 1 <= e["page"] <= len(doc.pages) else 1
+                store.add(f.id, _coerce(f, e.get("value")), r.file, pg, period if f.per_period else None, 0.8)
+            for fid, e in (raw.get("form_fields") or {}).items():
+                if isinstance(e, dict) and e.get("status") in ("present", "missing", "unreadable"):
+                    store.form[fid] = RawField(fid, e["status"], e.get("value"), e.get("page") or 1)
+    return store
+
+
+def run(spec, reviews, docs, folder, ledger=None) -> FactStore:
+    return extract(spec, reviews, docs, folder, ledger)

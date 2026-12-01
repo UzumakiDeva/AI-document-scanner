@@ -15,6 +15,7 @@ class Fact(BaseModel):
     name: str
     value: Scalar
     source: Source
+    period: Optional[str] = None  # YYYY-MM for per-period facts (net_pay, returned_items, ...)
     confidence: float = 1.0
 
 
