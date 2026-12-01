@@ -10,7 +10,7 @@ Known gap: practice kit has PK-01..07 only (PK-08 absent).
 |---|------|--------|
 | 0 | Repo bootstrap, PROGRESS.md | DONE |
 | 1 | Pydantic models mirroring result_schema.json | DONE (tests/test_models.py: all 7 keys + sample validate) |
-| 2 | Eval harness vs answer keys | TODO |
+| 2 | Eval harness vs answer keys | DONE (`python -m evals.score RESULT KEY`; honours also_acceptable, reports confident-wrong + source coverage) |
 | 3 | Ingest agent | TODO |
 | 4 | Policy agent -> PolicySpec | TODO |
 | 5 | Doc review agent (M1) | TODO |
