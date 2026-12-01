@@ -5,6 +5,7 @@ Tiers (config via env): MODEL_FAST for classification, MODEL_STRONG for policy c
 """
 import json
 import os
+import time
 from dataclasses import dataclass, field
 
 MODEL_FAST = os.getenv("PRECHECK_MODEL_FAST", "claude-haiku-5-5")
@@ -37,6 +38,28 @@ class Ledger:
         a["calls"] += 1; a["in"] += i; a["out"] += o
 
 
+def make_client():
+    """Auth precedence: ANTHROPIC_API_KEY, then a Claude OAuth token.
+
+    The OAuth token comes from CLAUDE_CODE_OAUTH_TOKEN or, if unset, is read (read-only, at call
+    time) from ~/.claude/.credentials.json. It is never copied into the repo, logged or refreshed
+    here; when it expires, re-login with Claude Code.
+    """
+    import anthropic
+    if os.getenv("ANTHROPIC_API_KEY"):
+        return anthropic.Anthropic()
+    token = os.getenv("CLAUDE_CODE_OAUTH_TOKEN")
+    if not token:
+        try:
+            cred = json.load(open(os.path.expanduser("~/.claude/.credentials.json")))["claudeAiOauth"]
+            if cred["expiresAt"] / 1000 < time.time():
+                raise RuntimeError("Claude OAuth token expired: run Claude Code to re-login")
+            token = cred["accessToken"]
+        except (OSError, KeyError, ValueError):
+            raise RuntimeError("No credentials: set ANTHROPIC_API_KEY or log in to Claude Code")
+    return anthropic.Anthropic(auth_token=token, default_headers={"anthropic-beta": "oauth-2025-04-20"})
+
+
 def _parse_json(text: str) -> dict:
     text = text.strip()
     if text.startswith("```"):
@@ -49,8 +72,7 @@ def complete_json(*, agent: str, model: str, system: str, user: str, ledger: Led
     """One call; `system` is marked cacheable so repeated calls reuse the prefix."""
     ledger.check()
     if client is None:
-        import anthropic  # needs ANTHROPIC_API_KEY
-        client = anthropic.Anthropic()
+        client = make_client()
     msg = client.messages.create(
         model=model, max_tokens=max_tokens, temperature=0,
         system=[{"type": "text", "text": system, "cache_control": {"type": "ephemeral"}}],

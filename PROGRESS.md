@@ -4,6 +4,7 @@ Setup: `uv venv .venv && uv pip install -p .venv pydantic jsonschema pytest`; ru
 
 Plan: see `docs/PLAN.md`. Update this file with every commit.
 Principles: LLM = perception only; deterministic code = judgement; cost-first (Tier0 parsers -> Haiku -> Sonnet); every finding cites file+page.
+LLM auth: `precheck.core.llm.make_client` uses ANTHROPIC_API_KEY, else the Claude OAuth token (read-only from ~/.claude/.credentials.json). OAuth smoke test on 2025-12-01 got HTTP 429 on Haiku and Sonnet (no rate-limit headers): token not usable for direct API calls from this app; an API key is needed for live runs.
 Known gap: practice kit has PK-01..07 only (PK-08 absent).
 
 | # | Step | Status |
