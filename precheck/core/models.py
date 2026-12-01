@@ -19,6 +19,13 @@ class Fact(BaseModel):
     confidence: float = 1.0
 
 
+class Value(BaseModel):
+    """A value a rule used: name, value and the file+page it came from (schema `value`)."""
+    name: str
+    value: Scalar
+    source: Source
+
+
 class DocumentResult(BaseModel):
     file: str
     type: Literal["application_form", "photo_id", "proof_of_address", "payslip",
@@ -55,7 +62,7 @@ class RequiredDocument(BaseModel):
 class PolicyResult(BaseModel):
     rule_id: str
     result: Literal["satisfied", "not_satisfied", "needs_review"]
-    values: list[Fact]
+    values: list[Value]
     calculation: Optional[str]
     reason: Optional[str]
 
