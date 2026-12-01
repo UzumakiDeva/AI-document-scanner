@@ -25,7 +25,7 @@ h1{font-size:24px;margin:0}h2{font-size:18px;margin:32px 0 8px;border-bottom:2px
 .sub{color:#555;margin:4px 0 16px}.note{background:#f3f5f8;border-left:4px solid #5a6b85;padding:8px 12px;margin:12px 0}
 .cards{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}.card{border:1px solid #ccc;border-radius:8px;padding:8px 14px;min-width:130px}
 .card b{display:block;font-size:22px}table{border-collapse:collapse;width:100%;margin:8px 0;font-size:14px;display:block;overflow-x:auto}
-th,td{border:1px solid #ddd;padding:6px 8px;text-align:left;vertical-align:top}th{background:#f0f0f0}
+th,td{border:1px solid #ddd;padding:6px 8px;text-align:left;vertical-align:top}th{background:#f0f0f0}td:first-child{white-space:nowrap}
 .chip{display:inline-block;border-radius:12px;padding:1px 9px;font-weight:600;font-size:13px;white-space:nowrap}
 .ok{background:#dff3e3;color:#14602a}.bad{background:#fbdcdc;color:#8a1313}.warn{background:#fff0c9;color:#7a5200}.mute{background:#eee;color:#555}
 .src{color:#444;font-size:13px}.calc{font-family:ui-monospace,monospace;font-size:13px;color:#333}
@@ -58,7 +58,7 @@ def render(r: dict, labels: dict | None = None) -> str:
     attention = []
     for p in r["policy_results"]:
         if p["result"] != "satisfied":
-            attention.append((p["rule_id"], f'{rule_txt.get(p["rule_id"], "Policy rule")}: {p["reason"] or ""}',
+            attention.append((p["rule_id"], f'{rule_txt.get(p["rule_id"], "Policy rule").rstrip(". ")}: {p["reason"] or ""}',
                               chip(RES, p["result"])))
     for d in r["required_documents"]:
         if d["status"] not in ("present", "not_required"):
