@@ -30,7 +30,7 @@ Known gap: practice kit has PK-01..07 only (PK-08 absent).
 | # | Step | Status |
 |---|------|--------|
 | 14 | Policy library backend | DONE |
-| 15 | Case storage and handling backend | TODO |
+| 15 | Case storage and handling backend | DONE |
 | 16 | Documents list + file serving for viewer | TODO |
 | 17 | UI: cases home, new case, policies page | TODO |
 | 18 | UI: case detail, source links, documents panel | TODO |

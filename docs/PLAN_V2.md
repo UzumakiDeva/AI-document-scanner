@@ -15,7 +15,7 @@ document list and viewer. Engine (ingest, review, extraction, rules, report, exp
 ## Data layout
 ```
 out/policies/<pl-id>/ meta.json (name, version, effective, created, status) | policy.pdf | spec.json
-out/cases/<c-id>/     case.json (name, policy_id, policy_version, created, updated) | pack/*.pdf | run/{status,results,report}
+out/cases/<c-id>/     case.json (name, policy_id, created, updated, results_stale) | pack/*.pdf | status.json, results.json, report.html (latest run only)
 ```
 
 ## API

@@ -1,135 +1,100 @@
-"""Underwriter web app: upload pack + policy, watch processing, read results/report, export.
+"""Underwriter web app: policy library, named cases with handling, results/report/export.
 
-Thin layer over `orchestrator.run_case`. No login, no scale/deploy concerns (out of scope).
-Uploads are validated (PDF only, size/count caps, sanitised names); the report is served with a
-locked-down CSP and is shown in a sandboxed iframe.
+Thin layer over `case_store` (storage and handling) and `orchestrator.run_case` (the review).
+No login, no scale/deploy concerns (out of scope). Uploads are validated (PDF only, size/count caps,
+sanitised names); the report is served with a locked-down CSP.
 """
-import re
-import shutil
-import uuid
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi import Body, FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 
 from precheck.agents import orchestrator
 from precheck.api import policies as policies_api
+from precheck.core import case_store as cs
 
 ROOT = Path(__file__).resolve().parents[2]
-UPLOADS = Path("out/uploads")
-MAX_FILE = 25 * 1024 * 1024
-MAX_FILES = 40
-ID_RE = re.compile(r"^c-[0-9a-f]{8}$")
 
 app = FastAPI(title="Precheck")
 app.include_router(policies_api.router)
 pool = ThreadPoolExecutor(max_workers=2)
-app.state.runner = orchestrator.run_case  # injectable for tests
 
 
-def cases_dir() -> Path:
-    return orchestrator.OUT
+def _default_runner(pack, *, case_id, spec, out):
+    return orchestrator.run_case(pack, None, case_id=case_id, spec=spec, out=out)
 
 
-def _case(case_id: str) -> Path:
-    if not ID_RE.match(case_id):
-        raise HTTPException(404, "Unknown case")
-    return cases_dir() / case_id
+app.state.runner = _default_runner  # injectable for tests
 
 
-async def _save_pdf(up: UploadFile, dest: Path) -> None:
-    data = await up.read(MAX_FILE + 1)
-    if len(data) > MAX_FILE:
-        raise HTTPException(413, f"{up.filename} is larger than {MAX_FILE // 1024 // 1024} MB")
-    if not data.startswith(b"%PDF"):
-        raise HTTPException(400, f"{up.filename} is not a PDF file")
-    dest.write_bytes(data)
+def _call(fn, *a, **kw):
+    try:
+        return fn(*a, **kw)
+    except cs.CaseError as e:
+        raise HTTPException(e.status, str(e))
 
 
-def _safe_name(name: str, used: set) -> str:
-    base = re.sub(r"[^A-Za-z0-9._ -]", "_", Path(name or "file.pdf").name) or "file.pdf"
-    if not base.lower().endswith(".pdf"):
-        base += ".pdf"
-    stem, n, out = base[:-4], 1, base
-    while out.lower() in used:
-        n += 1
-        out = f"{stem}_{n}.pdf"
-    used.add(out.lower())
-    return out
+def _read_uploads(files: list[UploadFile]) -> list[tuple[str, bytes]]:
+    return [(f.filename or "file.pdf", f.file.read(cs.MAX_FILE + 1)) for f in files]
 
 
-def _start(case_id: str, pack: Path, policy: Path) -> None:
-    def job():
-        try:
-            app.state.runner(pack, policy, case_id=case_id)
-        except Exception:
-            pass  # run_case already recorded the failure in status.json
-
-    # create status right away so the UI never sees "unknown case" between upload and first stage
-    orchestrator.Status(case_id, cases_dir())
-    pool.submit(job)
+def _begin(case_id: str, policy_id: str | None = None) -> dict:
+    return _call(cs.start, case_id, lambda *a, **k: app.state.runner(*a, **k), pool.submit, policy_id)
 
 
 @app.post("/api/cases")
-async def create_case(pack: list[UploadFile] = File(...), policy: UploadFile = File(...)):
-    if not pack or len(pack) > MAX_FILES:
-        raise HTTPException(400, f"Upload between 1 and {MAX_FILES} PDF files for the pack")
-    case_id = "c-" + uuid.uuid4().hex[:8]
-    d = UPLOADS / case_id
-    (d / "pack").mkdir(parents=True)
-    try:
-        used: set = set()
-        for up in pack:
-            await _save_pdf(up, d / "pack" / _safe_name(up.filename, used))
-        await _save_pdf(policy, d / "policy.pdf")
-    except HTTPException:
-        shutil.rmtree(d, ignore_errors=True)
-        raise
-    _start(case_id, d / "pack", d / "policy.pdf")
-    return {"case_id": case_id}
-
-
-@app.post("/api/cases/{case_id}/rerun")
-async def rerun(case_id: str, policy: UploadFile = File(...)):
-    """Same pack, revised policy: a new case that reuses cached file readings."""
-    _case(case_id)
-    src = UPLOADS / case_id / "pack"
-    if not src.exists():
-        raise HTTPException(404, "The original pack is no longer available")
-    new = "c-" + uuid.uuid4().hex[:8]
-    d = UPLOADS / new
-    d.mkdir(parents=True)
-    try:
-        await _save_pdf(policy, d / "policy.pdf")
-    except HTTPException:
-        shutil.rmtree(d, ignore_errors=True)
-        raise
-    shutil.copytree(src, d / "pack")
-    _start(new, d / "pack", d / "policy.pdf")
-    return {"case_id": new, "rerun_of": case_id}
+def create_case(name: str = Form(...), policy_id: str = Form(...), files: list[UploadFile] = File(...)):
+    case_id = _call(cs.create, name, policy_id, _read_uploads(files))
+    return _begin(case_id)
 
 
 @app.get("/api/cases")
-def list_cases():
-    rows = []
-    for p in cases_dir().glob("c-*/status.json"):
-        s = orchestrator.read_status(p.parent.name, cases_dir())
-        if s:
-            rows.append({"case_id": s["case_id"], "state": s["state"], "started": s["started"]})
-    return sorted(rows, key=lambda r: -r["started"])[:20]
+def list_cases(q: str | None = None, state: str | None = None):
+    if state not in (None, "processing", "completed", "failed"):
+        raise HTTPException(400, "state must be processing, completed or failed")
+    return cs.list_cases(q, state)
+
+
+@app.get("/api/cases/{case_id}")
+def get_case(case_id: str):
+    return _call(cs.get, case_id)
+
+
+@app.patch("/api/cases/{case_id}")
+def rename_case(case_id: str, body: dict = Body(...)):
+    return _call(cs.rename, case_id, str(body.get("name", "")))
+
+
+@app.delete("/api/cases/{case_id}")
+def delete_case(case_id: str):
+    _call(cs.delete, case_id)
+    return {"deleted": case_id}
+
+
+@app.post("/api/cases/{case_id}/files")
+def add_files(case_id: str, files: list[UploadFile] = File(...)):
+    return _call(cs.add_files, case_id, _read_uploads(files))
+
+
+@app.delete("/api/cases/{case_id}/files/{filename}")
+def remove_file(case_id: str, filename: str):
+    return _call(cs.remove_file, case_id, filename)
+
+
+@app.post("/api/cases/{case_id}/rerun")
+def rerun(case_id: str, body: dict | None = Body(default=None)):
+    """Re-run (also the retry of a failed case). Replaces the previous run; optional other saved policy."""
+    return _begin(case_id, (body or {}).get("policy_id"))
 
 
 @app.get("/api/cases/{case_id}/status")
 def status(case_id: str):
-    s = orchestrator.read_status(_case(case_id).name, cases_dir())
-    if not s:
-        raise HTTPException(404, "Unknown case")
-    return s
+    return _call(cs.get, case_id)["status"] or {}
 
 
 def _file(case_id: str, name: str) -> Path:
-    p = _case(case_id) / name
+    p = _call(cs.case_dir, case_id) / name
     if not p.exists():
         raise HTTPException(404, "Not available yet")
     return p
