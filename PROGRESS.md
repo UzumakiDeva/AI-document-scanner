@@ -23,3 +23,15 @@ Known gap: practice kit has PK-01..07 only (PK-08 absent).
 | 11 | UI (M6) | DONE (FastAPI `precheck/api/app.py` + `precheck/ui/index.html`: upload pack+policy, live stage progress, report in-page, download results JSON, re-run same pack under revised policy, recent cases; PDF-only/size/count caps, sanitised names, report CSP; run: `.venv/bin/python -m uvicorn precheck.api.app:app`; verified live in browser on PK-06 (3 rules not satisfied = key) and at 375px width; 52 tests pass. Note: iframe `sandbox` attribute blanked the report in the pane, dropped; CSP forbids scripts/network instead) |
 | 12 | Robustness: revised policy, failures, fairness | DONE (live: v2 policy PDF [5 changed thresholds + 1 unknown new rule] compiled in 2 calls, spec == hand-edited spec, all 7 packs identical results order-insensitively, new rule -> needs_review; offline tests: corrupt/encrypted PDFs, someone else's payslip, missing page, illegible scan, returned payment, prompt injection, no form, no protected attributes in code/spec/prompts, name-invariance; hardened: encrypted PDF unreadable, no facts from illegible or page-missing docs; prompts say document text is data + ignore personal characteristics; 64 tests pass; practice eval unchanged 520/140/84/70/42) |
 | 13 | Design doc for judging | DONE (`docs/DESIGN.md` + README: agent split, policy representation, consistency, traceability, cost, safety, results, honest limits, run guide) |
+
+
+## Phase 2: policy library, case handling, document viewer (see docs/PLAN_V2.md)
+
+| # | Step | Status |
+|---|------|--------|
+| 14 | Policy library backend | TODO |
+| 15 | Case storage and handling backend | TODO |
+| 16 | Documents list + file serving for viewer | TODO |
+| 17 | UI: cases home, new case, policies page | TODO |
+| 18 | UI: case detail, source links, documents panel | TODO |
+| 19 | Tests, migration, browser check, docs | TODO |
