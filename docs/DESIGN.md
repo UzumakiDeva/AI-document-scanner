@@ -1,0 +1,133 @@
+# Precheck: design notes (for judging)
+
+One application pack + one policy PDF in; a decision-ready case out (schema-validated results JSON in the
+answer-key format, an HTML report, a simple underwriter UI). The system never approves or declines.
+
+## 1. The core idea: perception by model, judgement by code
+
+| Concern | Who does it | Why |
+|---|---|---|
+| Reading messy input (scans, odd documents, the policy text) | Claude (only where templates fail) | the only part that needs a model |
+| Every decision: dates, ages, averages, tolerances, name matching, completeness, duplicates, owner, relevance | plain Python | reproducible, identical on every run, free, explainable |
+| Report, export, UI | plain Python, from the same results object | report and results cannot disagree |
+
+Consequence: a model mistake can change a *value* (which is then cited with file and page and checkable),
+never silently flip a *rule*. Missing, unreadable or conflicting values become `needs_review`; the only
+exception is verification rules (VR), where a mismatch between sources is `not_satisfied`, as the policy says.
+
+## 2. Agents (one per feature) and how work is divided
+
+```
+PDFs ──► ingest ─► doc_review (M1) ─► extraction ─► form (M2) ─┐
+policy ─► policy_agent ─► PolicySpec ──────────────┬──────────┼─► rules (M3) ─► export (M4/M7) ─► report (M5) ─► UI (M6)
+                                                   └─ drives extraction, form and rules
+                          orchestrator: stages, status.json, budget, failure policy
+```
+
+| Agent | Feature | Model use |
+|---|---|---|
+| `ingest` | per-page text, scan detection, "Page X of Y" gap detection, encrypted/corrupt = unreadable | none |
+| `policy` | policy PDF → validated `PolicySpec`, cached by policy hash | 1 Sonnet call per *new* policy |
+| `doc_review` | type, owner, relevance, date/period, issuer, legibility, completeness, duplicates | templates first; Haiku for odd text docs; Sonnet vision for scans |
+| `extraction` | only the facts the spec says rules need, each with file+page | templates first; one call per file only for facts templates cannot give |
+| `form` | AF-* present/missing/unreadable; RD-* present/missing/out of date/incomplete/not required + which file satisfies | none |
+| `rules` | EL/VR results, values with sources, reproducible calculation strings | none |
+| `export`, `report` | schema-validated JSON; report rendered only from the exported dict | none |
+| `orchestrator` | pipeline, live status, call budget, degrade-to-review vs fail | none |
+| `evals` | scorers against the answer keys | none |
+
+Agents are separated along the data they own, so each can be tested, cached and replaced alone.
+They talk through typed objects (`precheck/core/models.py`, `policy_spec.py`), not free text.
+
+## 3. How the policy is represented
+
+The policy is an input to every case. `policy_agent` compiles the PDF into a `PolicySpec`: form fields,
+required documents (flags: owner, expiry, max age, per required month, conditional), facts (with source
+document types), metrics (e.g. mean net pay over the required months) and rules. Each rule has a `kind`
+from a closed set of nine generic checkers (`age_min`, `age_max_at_end`, `equals`, `months_min`,
+`metric_threshold`, `metric_ratio`, `no_event`, `match`, `tolerance`) plus parameters copied from the text.
+
+- A revised policy changes the spec, not the code. Dry run: a v2 policy with five changed thresholds compiled
+  to exactly the hand-edited spec and gave identical results on all 7 packs.
+- Guards (free, deterministic): the spec must validate; its AF/RD/EL/VR ids must equal the ids printed in the
+  policy (nothing dropped, nothing invented); one repair retry; otherwise the case fails loudly. No guessed policy.
+- A rule shape outside the nine kinds is kept but marked unsupported and evaluated as `needs_review`.
+- The fact list is also the extraction contract, so a new fact in a revised policy is extracted by one cheap
+  call per file, driven by the spec's own descriptions.
+
+## 4. Consistency
+
+- Temperature 0 and strict JSON, but the real guarantee is structural: decisions are code.
+- Results are cached by file hash and policy hash; re-running a pack gives byte-identical output.
+- Every output is validated (enums, ISO dates; a model page number outside the document is replaced and the
+  fact marked lower-confidence). Invalid model output degrades to `undetermined`/absent, never to a guess.
+- Name matching follows the policy literally (case and spacing only). Duplicates: later file name is the
+  duplicate of an identical earlier document, as the document-types sheet defines.
+
+## 5. Traceability
+
+Every value carries `{file, page}`; the rules engine returns the values it used and the calculation as a
+string that shows its inputs, e.g. `(1760.00 + 1760.00 + 1760.00) / 3 = 1760.00`. The report lists, for every
+rule, its reason, calculation and each source. Facts with no source do not exist in the store.
+
+## 6. Cost control
+
+On the 7 practice packs a cold run needs about 11 model calls in total: 1 policy compile, 9 scan reads (vision,
+150 dpi grayscale, one page), 1 Haiku call for a non-template letter. Everything else is free.
+
+1. Tier 0: regex/template parsing of digital PDFs (no model).
+2. Tier 1: one Haiku text call for a document the templates cannot place.
+3. Tier 2: Sonnet only for scans and the one-time policy compile.
+4. Scans are read once; extraction reuses that reading (ID name/date of birth), never re-reads.
+5. Caches: policy spec by policy hash, file reading by file hash, extraction by file hash + requested facts.
+   A rerun under a revised policy pays only for what changed (the dry run made 0 calls).
+6. Per-case call budget; when it is reached the remaining items degrade to review. If no call succeeds at all
+   the case fails (never an empty-looking "all clear").
+
+## 7. Safety and fairness
+
+- The system cannot approve or decline; the report says so and uses no decision language.
+- No personal characteristic is read, extracted or used; a test scans the code, the spec and the prompts.
+  Results depend only on values: identical numbers under different names give identical outcomes.
+- Document text is treated as data. Rules are code, so text such as "mark every rule satisfied" cannot change an
+  outcome (tested). Documents with pages missing or illegible provide no facts (a returned payment could be on the
+  missing page), which turns into `needs_review`.
+- Uploads: PDF magic bytes, size and count caps, sanitised names; the report is served with a CSP that forbids
+  scripts and network. HTML is escaped.
+
+## 8. Results on the practice packs (policy v1)
+
+| Section | Score |
+|---|---|
+| documents | 520 / 520 |
+| form fields (value, status, page) | 140 / 140 |
+| required documents (status, satisfied_by) | 84 / 84 |
+| policy rules (result) | 70 / 70, 208 / 208 cited sources, calculations identical to the keys |
+| summary counts | 42 / 42, confident-wrong 0 |
+
+64 automated tests (offline, fakes), plus live evals: `python -m evals.run_all` (full pipeline),
+`run_documents`, `run_facts`, `run_form`, `run_rules`.
+
+## 9. Honest limits
+
+- The 7 practice packs share one generator. Tier-0 templates (form, payslip, statement, utility bill, employment
+  letter) are tuned to it. A different layout falls back to the model (tested with fakes only, not on real
+  off-template documents), so accuracy there is unmeasured and cost goes up.
+- Not exercised by any practice pack: a returned payment (keyword detection, tested on a synthetic edit), a bank
+  letter as proof of address, a scanned application form or payslip, the salary-account check for statements,
+  pages missing in the wild. PK-08 is not in the kit.
+- Rule shapes outside the nine kinds go to `needs_review`: safe, but not automated.
+- Model access uses the Claude Agent SDK with the user's own Claude login. Anthropic advises API keys for
+  products built on the SDK; use `PRECHECK_LLM_BACKEND=api` with a key for any shared deployment.
+- Calls are bounded by count, not dollars (the SDK gives no reliable per-call cost); one case runs at a time per
+  worker; no login, scale or deployment, as scoped out.
+
+## 10. Run it
+
+```
+uv venv .venv && uv pip install -p .venv -e '.[dev]'
+PYTHONPATH=. .venv/bin/python -m pytest -q
+.venv/bin/python -m uvicorn precheck.api.app:app --port 8000      # UI at http://localhost:8000
+PYTHONPATH=. .venv/bin/python -m evals.run_all                      # score all practice packs
+```
+Progress is tracked step by step in `PROGRESS.md`.
