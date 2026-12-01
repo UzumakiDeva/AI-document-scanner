@@ -14,6 +14,7 @@ from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 
 from precheck.agents import orchestrator
+from precheck.api import policies as policies_api
 
 ROOT = Path(__file__).resolve().parents[2]
 UPLOADS = Path("out/uploads")
@@ -22,6 +23,7 @@ MAX_FILES = 40
 ID_RE = re.compile(r"^c-[0-9a-f]{8}$")
 
 app = FastAPI(title="Precheck")
+app.include_router(policies_api.router)
 pool = ThreadPoolExecutor(max_workers=2)
 app.state.runner = orchestrator.run_case  # injectable for tests
 
