@@ -40,3 +40,22 @@ def valid_iso_date(s) -> bool:
 
 def valid_iso_month(s) -> bool:
     return isinstance(s, str) and bool(re.fullmatch(r"\d{4}-(0[1-9]|1[0-2])", s))
+
+
+def add_months(d: date, n: int) -> date:
+    """d + n calendar months, clamping the day (31 Jan + 1 month = 28/29 Feb)."""
+    y, m = divmod(d.year * 12 + d.month - 1 + n, 12)
+    m += 1
+    import calendar
+    return date(y, m, min(d.day, calendar.monthrange(y, m)[1]))
+
+
+def months_between(start: date, end: date) -> int:
+    """Completed calendar months from start to end."""
+    n = (end.year - start.year) * 12 + end.month - start.month
+    return n - (1 if end.day < start.day else 0)
+
+
+def required_months(submission: date, count: int = 3) -> list[str]:
+    """The `count` calendar months before the submission month, oldest first (YYYY-MM)."""
+    return [add_months(submission.replace(day=1), -i).strftime("%Y-%m") for i in range(count, 0, -1)]
