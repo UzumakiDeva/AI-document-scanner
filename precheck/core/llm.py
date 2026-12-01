@@ -96,3 +96,36 @@ def complete_json(*, agent: str, model: str, system: str, user: str, ledger: Led
     )
     ledger.add(agent, msg.usage)
     return _parse_json("".join(b.text for b in msg.content if b.type == "text"))
+
+
+def complete_json_vision(*, agent: str, model: str, system: str, user: str, image_paths: list[str],
+                         ledger: Ledger) -> dict:
+    """Vision call via the Agent SDK: the model may only Read the given image files."""
+    import asyncio
+    from pathlib import Path
+    from claude_agent_sdk import AssistantMessage, ClaudeAgentOptions, ResultMessage, TextBlock, query
+
+    ledger.check()
+    dirs = sorted({str(Path(p).resolve().parent) for p in image_paths})
+    opts = ClaudeAgentOptions(model=model, system_prompt=system + "\nReturn JSON only.", tools=["Read"],
+                              allowed_tools=["Read"], max_turns=4, setting_sources=[],
+                              cwd=dirs[0], add_dirs=dirs)
+    prompt = user + "\nImage file(s) to read with the Read tool:\n" + "\n".join(str(Path(p).resolve()) for p in image_paths)
+
+    async def go():
+        text, res = [], None
+        async for m in query(prompt=prompt, options=opts):
+            if isinstance(m, AssistantMessage):
+                text = [b.text for b in m.content if isinstance(b, TextBlock)] or text  # keep last text turn
+            elif isinstance(m, ResultMessage):
+                res = m
+                if m.is_error:
+                    raise RuntimeError(f"Claude call failed: {m.result}")
+        return "".join(text), res
+
+    out, res = asyncio.run(go())
+    u = (res.usage or {}) if res else {}
+    ledger.add(agent, type("U", (), {"input_tokens": u.get("input_tokens", 0),
+                                     "output_tokens": u.get("output_tokens", 0),
+                                     "cache_read_input_tokens": u.get("cache_read_input_tokens", 0)}))
+    return _parse_json(out)

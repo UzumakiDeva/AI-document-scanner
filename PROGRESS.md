@@ -14,7 +14,7 @@ Known gap: practice kit has PK-01..07 only (PK-08 absent).
 | 2 | Eval harness vs answer keys | DONE (`python -m evals.score RESULT KEY`; honours also_acceptable, reports confident-wrong + source coverage) |
 | 3 | Ingest agent | DONE (text-first, scan detection, "Page X of Y" gap detection, lazy 150dpi grayscale render; 8 tests pass; practice packs have no gaps so gap logic is unit-tested only) |
 | 4 | Policy agent -> PolicySpec | DONE (PolicySpec + hand-written golden v1 + hash-cached compile with ID-set guard and one repair retry; 14 tests pass with a fake client; live compile of policy_v1.pdf via Agent SDK verified: 10/10 rules match golden kind+params) |
-| 5 | Doc review agent (M1) | TODO |
+| 5 | Doc review agent (M1) | DONE (live eval `python -m evals.run_documents`: documents 520/520 on PK-01..07; 10 LLM calls for 7 packs = 9 Sonnet vision scans + 1 Haiku text; everything else Tier-0 template parsing, cached by file hash; 18 tests pass offline) |
 | 6 | Extraction agent + fact store | TODO |
 | 7 | Form / required docs agent (M2) | TODO |
 | 8 | Rules engine + checkers (M3) | TODO |
