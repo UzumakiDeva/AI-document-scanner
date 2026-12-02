@@ -64,6 +64,9 @@ def render(r: dict, labels: dict | None = None) -> str:
         if d["status"] not in ("present", "not_required"):
             attention.append((d["id"], f'{rd_txt.get(d["id"], "Required document")}: {d["reason"] or ""}',
                               chip(RDS, d["status"])))
+    for d in r.get("additional_documents", []):
+        if d["status"] != "present":
+            attention.append((d["id"], f'{d["name"]}: {d["reason"] or ""}', chip(RDS, d["status"])))
     for f in r["application_form"]["fields"]:
         if f["status"] != "present":
             attention.append((f["id"], f'Form field "{field_txt.get(f["id"], f["id"])}" is {f["status"]}', chip(FS, f["status"])))
@@ -131,6 +134,14 @@ def render(r: dict, labels: dict | None = None) -> str:
                                                            if a.get("entered_by_reviewer") else "—")
             o.append(f'<tr><td>{e(a["id"])}</td><td>{e(a["label"])}</td><td>{e(TYPE.get(a["document_type"], a["document_type"]))}</td>'
                      f'<td>{fmt_val(a["value"]) if a.get("value") is not None else chip(FS, "missing")}</td><td>{who}</td></tr>')
+        o.append("</table>")
+
+    if r.get("additional_documents"):
+        o.append("<h2>Additional documents</h2><p class=\"sub\">Required at the underwriter's request. No rule uses these.</p>"
+                 "<table><tr><th>ID</th><th>Document</th><th>Status</th><th>Satisfied by</th><th>Note</th></tr>")
+        for d in r["additional_documents"]:
+            o.append(f'<tr><td>{e(d["id"])}</td><td>{e(d["name"])}</td><td>{chip(RDS, d["status"])}</td>'
+                     f'<td>{e(", ".join(d["satisfied_by"]) or "—")}</td><td>{e(d["reason"] or "")}</td></tr>')
         o.append("</table>")
 
     o.append("<h2>What is in the pack</h2><table><tr><th>File</th><th>Type</th><th>Belongs to</th><th>Relevant</th>"

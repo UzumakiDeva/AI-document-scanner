@@ -138,6 +138,22 @@ def enter_additional_value(case_id: str, field_id: str, body: dict = Body(...)):
     return {"id": field_id, "value": additional.entered(d).get(field_id)}
 
 
+@app.get("/api/cases/{case_id}/additional-documents")
+def additional_documents(case_id: str):
+    """Document kinds the underwriter required (shared by the policy) and kinds the last review saw but nobody required."""
+    d, pid = _call(cs.case_dir, case_id), _call(cs.policy_id, case_id)
+    return {"approved": _policy(amendments.load, pid)["extra_documents"], "proposed": additional.document_proposals(d, pid)}
+
+
+@app.post("/api/cases/{case_id}/additional-documents")
+def add_additional_document(case_id: str, body: dict = Body(...)):
+    """Require a document kind from now on, in every case of this policy. Takes effect at the next run."""
+    pid = _call(cs.policy_id, case_id)
+    m = body.get("max_age_months")
+    return _policy(amendments.add_document, pid, str(body.get("name", "")), str(body.get("description", "")),
+                   str(body.get("owner", "applicant")), bool(body.get("not_expired", False)), m)
+
+
 @app.get("/api/cases/{case_id}/documents")
 def documents(case_id: str):
     return _call(cs.documents, case_id)

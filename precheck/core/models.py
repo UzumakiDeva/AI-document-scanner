@@ -87,6 +87,15 @@ class AdditionalField(BaseModel):
     entered_by_reviewer: bool = False
 
 
+class AdditionalDocument(BaseModel):
+    """A document required at the underwriter's request (policy amendment). Checked for presence only."""
+    id: str
+    name: str
+    status: Literal["present", "missing", "out_of_date", "incomplete"]
+    satisfied_by: list[str] = []
+    reason: Optional[str] = None
+
+
 class CaseResults(BaseModel):
     case_id: str
     policy_version: str
@@ -96,3 +105,4 @@ class CaseResults(BaseModel):
     required_documents: list[RequiredDocument]
     policy_results: list[PolicyResult]
     additional_fields: list[AdditionalField] = []   # left out of the export when the policy has none
+    additional_documents: list[AdditionalDocument] = []   # likewise

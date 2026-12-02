@@ -6,7 +6,7 @@ from langchain_core.runnables import RunnableConfig
 
 from precheck.agents import explain, export, extraction, form, ingest, policy, report, rules
 from precheck.agents.doc_review import review_pack
-from precheck.core import additional
+from precheck.core import additional, amendments
 from precheck.core import stage_outputs as so
 from precheck.core import tracing
 from precheck.core.models import CaseResults
@@ -57,7 +57,13 @@ def policy_node(state, run: Run):
 
 @stage("doc_review")
 def doc_review_node(state, run: Run):
-    reviews = review_pack(state["docs"], Path(state["pack_dir"]), run.ledger, llm=run.llm(), vision=run.vision())
+    spec = state["spec"]
+    reviews = review_pack(state["docs"], Path(state["pack_dir"]), run.ledger, llm=run.llm(), vision=run.vision(),
+                          custom=spec.extra_documents, discover=amendments.discovering(spec), ignored=set(spec.ignored_fields))
+    try:  # offered to the underwriter; must never affect the case
+        additional.write_proposed_documents(reviews, run.case_dir)
+    except Exception as ex:
+        run.st.d["warnings"].append(f"proposed documents not saved: {type(ex).__name__}")
     return {"reviews": reviews}, so.doc_review(reviews)
 
 
@@ -99,7 +105,8 @@ def rules_node(state, run: Run):
 def export_node(state, run: Run):
     spec, reviews = state["spec"], state["reviews"]
     extra = additional.build(spec, state["store"], run.case_dir)
-    case = CaseResults(additional_fields=extra, case_id=run.case_id, policy_version=spec.policy_version,
+    extra_docs = additional.build_documents(spec, reviews, form.submission_date(state["store"], spec))
+    case = CaseResults(additional_fields=extra, additional_documents=extra_docs, case_id=run.case_id, policy_version=spec.policy_version,
                        summary=summarize([r.result for r in reviews], state["application_form"], state["required"],
                                          state["policy_results"]),
                        documents=[r.result for r in reviews], application_form=state["application_form"],

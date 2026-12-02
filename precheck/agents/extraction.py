@@ -21,6 +21,7 @@ from precheck.agents.doc_review import DocReview, _scan_image, norm
 from precheck.agents.ingest import IngestedDoc
 from precheck.core import dates, usage
 from precheck.core.llm import MODEL_FAST, MODEL_STRONG, Ledger, complete_json, complete_json_vision
+from precheck.core import amendments
 from precheck.core.amendments import SENSITIVE
 from precheck.core.amendments import key as amendments_key
 from precheck.core.models import Fact, Source
@@ -213,7 +214,7 @@ gender, ethnicity, religion, nationality, health or other personal characteristi
 
 def _discover(spec) -> bool:
     """Look for new labelled values on every document (one cached reading per file)."""
-    return bool(spec.discover_fields) and os.getenv("PRECHECK_DISCOVER_FIELDS", "on").lower() not in ("0", "off", "false", "no")
+    return amendments.discovering(spec)
 
 
 def _llm_extract(doc, rev, want: list, spec, pdf_path, ledger, llm, vision, include_form, discover=False) -> dict:

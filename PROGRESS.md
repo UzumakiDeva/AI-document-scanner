@@ -47,3 +47,4 @@ Known gap: practice kit has PK-01..07 only (PK-08 absent).
 | 24 | Parallel document review and extraction; thread-safe ledger; atomic caches | DONE |
 | 25 | LangSmith dataset + experiment runner with accuracy and cost feedback | DONE (dataset uploaded; first live experiment not yet run) |
 | 26 | Additional fields: new labelled values on any document are proposed, approved once per policy (amendments), collected and shown; underwriter can type values in; never read by a rule (Phase A; custom document types not yet) | DONE |
+| 27 | Additional documents: unplaced files are offered as document kinds, required per policy (amendments), checked for presence/owner/expiry/age, exported in `additional_documents` (Phase B) | DONE |

@@ -61,6 +61,17 @@ class ExtraField(BaseModel):
     description: str = ""
 
 
+class ExtraDocument(BaseModel):
+    """A document the underwriter asked to be required, of a kind the compiled policy does not know.
+    Checked for presence, owner, expiry and age only; no rule reads it."""
+    id: str                      # XD-nn
+    name: str
+    description: str = ""
+    owner: Literal["applicant", "any"] = "applicant"
+    not_expired: bool = False
+    max_age_months: Optional[int] = None
+
+
 class Rule(BaseModel):
     id: str
     category: Literal["eligibility", "verification"]
@@ -86,6 +97,7 @@ class PolicySpec(BaseModel):
     required_documents: list[RequiredDoc]
     rules: list[Rule]
     extra_fields: list[ExtraField] = []          # from amendments (see core/amendments.py)
+    extra_documents: list[ExtraDocument] = []    # from amendments
     ignored_fields: list[str] = []               # proposal keys the underwriter declined
     discover_fields: bool = False                # also read template documents with the model to find new labelled values
 
@@ -93,7 +105,7 @@ class PolicySpec(BaseModel):
     def _consistent(self):
         for kind, items in (("form field", self.form_fields), ("required doc", self.required_documents),
                             ("rule", self.rules), ("fact", self.facts),
-                            ("extra field", self.extra_fields)):
+                            ("extra field", self.extra_fields), ("extra document", self.extra_documents)):
             ids = [i.id for i in items]
             if len(ids) != len(set(ids)):
                 raise ValueError(f"duplicate {kind} ids")

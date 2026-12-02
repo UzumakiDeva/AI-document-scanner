@@ -11,6 +11,8 @@ def to_dict(case) -> dict:
     d = json.loads(case.model_dump_json())
     if not d.get("additional_fields"):
         d.pop("additional_fields", None)  # no amendments: the file is exactly what it always was
+    if not d.get("additional_documents"):
+        d.pop("additional_documents", None)
     return d
 
 

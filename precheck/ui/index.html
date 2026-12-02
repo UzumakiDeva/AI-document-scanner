@@ -442,6 +442,42 @@ function additionalCard(id, res, af, busy, act, err){
   return h("div", {class: "card"}, h("h3", {style: "margin-top:0"}, "Additional fields"), parts.flat());
 }
 
+/* ---- additional documents: kinds the policy does not know; presence, owner, expiry and age only ---- */
+function additionalDocsCard(id, res, ad, busy, act, err){
+  const enc = encodeURIComponent(id), J = {"Content-Type": "application/json"};
+  const post = (path, body) => api("/api/cases/" + enc + path, {method: "POST", headers: J, body: JSON.stringify(body)});
+  const rerun = () => post("/rerun", {});
+  const rows = (res && res.additional_documents) || [], parts = [];
+  if (ad.proposed.length){
+    parts.push(h("h4", {style: "margin:8px 0 4px"}, "Other kinds of document found (" + ad.proposed.length + ")"),
+      h("p", {class: "mut"}, "These files are not a standard type. Requiring a kind adds it to every case of this policy; it is checked for presence only and never changes a result."),
+      ad.proposed.map(g => h("div", {class: "finding"},
+        h("div", {class: "spread"}, h("span", {}, h("strong", {}, g.kind), " ", h("span", {class: "mut"}, plural(g.files.length, "file") + ": " + g.files.join(", "))),
+          h("span", {class: "row top"},
+            h("button", {disabled: busy, onclick: () => act(async () => { await post("/additional-documents", {name: g.kind}); await rerun(); }, err)}, "Require and re-run"),
+            h("button", {class: "sec", disabled: busy, onclick: () => act(() => post("/additional-fields/ignore", {key: g.key}), err)}, "Ignore"))))));
+  }
+  if (ad.approved.length){
+    parts.push(h("h4", {style: "margin:12px 0 4px"}, "Required documents added by you (" + ad.approved.length + ")"));
+    for (const d of ad.approved){
+      const r = rows.find(x => x.id === d.id);
+      parts.push(h("div", {class: "finding"}, h("div", {class: "spread"}, h("span", {}, h("strong", {}, d.name), " ", h("span", {class: "code"}, d.id), " ",
+        h("span", {class: "mut"}, [d.owner === "any" ? "any person" : "applicant's own", d.not_expired ? "must not be expired" : null, d.max_age_months ? "dated within " + d.max_age_months + " months" : null].filter(Boolean).join(" · "))),
+        badge(!r ? ["Not checked yet", "warn"] : REQ[r.status])),
+        r && r.satisfied_by.length ? h("div", {}, r.satisfied_by.map(f => srcLink(id, {file: f, page: 1}))) : null,
+        r && r.reason ? h("div", {class: "mut"}, r.reason) : null));
+    }
+  }
+  const name = h("input", {type: "text", maxlength: "60", placeholder: "e.g. Tax return", "aria-label": "Document kind", disabled: busy}),
+    desc = h("input", {type: "text", maxlength: "300", placeholder: "What it is, so the review can recognise it", "aria-label": "Description", class: "grow", disabled: busy}),
+    own = h("select", {"aria-label": "Whose document", style: "width:auto", disabled: busy}, h("option", {value: "applicant"}, "Applicant's own"), h("option", {value: "any"}, "Any person"));
+  parts.push(h("details", {style: "margin-top:10px"}, h("summary", {}, "Require another kind of document"),
+    h("form", {class: "row top", style: "margin-top:8px", onsubmit: e => { e.preventDefault(); if (!name.value.trim()) return;
+      act(async () => { await post("/additional-documents", {name: name.value, description: desc.value, owner: own.value}); await rerun(); }, err); }},
+      name, desc, own, h("button", {type: "submit", disabled: busy}, "Require and re-run"))));
+  return h("div", {class: "card"}, h("h3", {style: "margin-top:0"}, "Additional documents"), parts.flat());
+}
+
 async function caseView(id){
   closeViewer();
   const box = h("div"); let pols = null;
@@ -453,11 +489,12 @@ async function caseView(id){
     const busy = c.state === "processing";
     const done = c.state === "completed";
     pols = pols || await api("/api/policies?status=published");
-    const [docs, res, pol, stg, af] = await Promise.all([api("/api/cases/" + enc + "/documents"),
+    const [docs, res, pol, stg, af, ad] = await Promise.all([api("/api/cases/" + enc + "/documents"),
       done ? api("/api/cases/" + enc + "/results") : null,
       api("/api/policies/" + encodeURIComponent(c.policy.id)).catch(() => null),
       api("/api/cases/" + enc + "/stages").catch(() => ({stages: []})),
-      api("/api/cases/" + enc + "/additional-fields").catch(() => ({approved: [], proposed: [], entered: {}}))]);
+      api("/api/cases/" + enc + "/additional-fields").catch(() => ({approved: [], proposed: [], entered: {}})),
+      api("/api/cases/" + enc + "/additional-documents").catch(() => ({approved: [], proposed: []}))]);
 
     /* header + handling */
     const nameBox = h("div", {class: "spread"});
@@ -533,7 +570,7 @@ async function caseView(id){
         ok.length ? h("details", {}, h("summary", {}, "Met (" + ok.length + ")"), h("div", {class: "card"}, ok.map(i => i[1]))) : null);
     }
 
-    if (done) nodes.push(additionalCard(id, res, af, busy, act, err));
+    if (done) nodes.push(additionalCard(id, res, af, busy, act, err), additionalDocsCard(id, res, ad, busy, act, err));
 
     /* documents */
     const rows = docs.map(d => {

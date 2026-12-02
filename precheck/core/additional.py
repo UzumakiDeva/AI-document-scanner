@@ -7,7 +7,7 @@ import json
 from pathlib import Path
 
 from precheck.core import amendments, atomic
-from precheck.core.models import AdditionalField, Source
+from precheck.core.models import AdditionalDocument, AdditionalField, Source
 
 MAX_VALUE = 500
 
@@ -52,6 +52,56 @@ def build(spec, store, case_dir: Path) -> list[AdditionalField]:
                                        value=typed[x.id], entered_by_reviewer=True))
         elif not found:
             out.append(AdditionalField(id=x.id, label=x.label, document_type=x.doc_type, status="missing"))
+    return out
+
+
+def write_proposed_documents(reviews, case_dir: Path) -> None:
+    rows = [{"key": amendments.doc_key(r.extra["suggested_kind"]), "kind": r.extra["suggested_kind"], "file": r.result.file}
+            for r in reviews if r.extra.get("suggested_kind")]
+    atomic.write(Path(case_dir) / "proposed_documents.json", json.dumps(rows, indent=1))
+
+
+def document_proposals(case_dir: Path, policy_id: str) -> list[dict]:
+    """Kinds of document the review saw that the policy does not require, with the files that look like them."""
+    skip = amendments.known_keys(policy_id)
+    groups: dict[str, dict] = {}
+    for p in _read(Path(case_dir) / "proposed_documents.json", []):
+        if p["key"] in skip:
+            continue
+        groups.setdefault(p["key"], {"key": p["key"], "kind": p["kind"], "files": []})["files"].append(p["file"])
+    return sorted(groups.values(), key=lambda g: g["kind"].lower())
+
+
+def build_documents(spec, reviews, submission) -> list[AdditionalDocument]:
+    """Presence, owner, expiry and age of each document the underwriter asked for. Same wording as the standard checks."""
+    from precheck.agents.form import _defect, _usable
+    from precheck.core import dates
+    out = []
+    for x in spec.extra_documents:
+        R = lambda status, by=(), reason=None: AdditionalDocument(id=x.id, name=x.name, status=status,
+                                                                 satisfied_by=sorted(by), reason=reason)
+        cands = [r for r in reviews if r.extra.get("custom_type") == x.id and _usable(r)]
+        if not cands:
+            out.append(R("missing", reason=f"No {x.name.lower()} in the pack"))
+            continue
+        r = sorted(cands, key=lambda c: c.result.date_or_period or "", reverse=True)[0]
+        f, dt = r.result.file, dates.parse_date(r.result.date_or_period)
+        if x.not_expired:
+            if not submission or not dt:
+                out.append(R("incomplete", [f], "Expiry date or submission date could not be established"))
+                continue
+            if dt < submission:
+                out.append(R("out_of_date", [f], f"Expired on {dt}, before the submission date {submission}"))
+                continue
+        if x.max_age_months is not None:
+            if not submission or not dt:
+                out.append(R("incomplete", [f], "Document date or submission date could not be established"))
+                continue
+            if dt < dates.add_months(submission, -x.max_age_months):
+                out.append(R("out_of_date", [f], f"Dated {dt}, more than {x.max_age_months} months before submission"))
+                continue
+        d = _defect(r)
+        out.append(R("present", [f]) if not d else R("incomplete", [f], f"{f} is {d}" if d.endswith("legible") else f"{f} has {d}"))
     return out
 
 
