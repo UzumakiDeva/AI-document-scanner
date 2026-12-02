@@ -99,15 +99,52 @@ def _hide(payload):
 _client = None
 
 
+def _get_client():
+    global _client
+    if _client is None:
+        from langsmith import Client
+        _client = Client(hide_inputs=_hide, hide_outputs=_hide)
+    return _client
+
+
 @contextmanager
 def context():
     """Run the body with a LangSmith client that applies `_hide` to all inputs and outputs. No-op when off."""
-    global _client
     if not enabled():
         yield
         return
-    from langsmith import Client, tracing_context
-    if _client is None:
-        _client = Client(hide_inputs=_hide, hide_outputs=_hide)
-    with tracing_context(client=_client):
+    from langsmith import tracing_context
+    with tracing_context(client=_get_client()):
         yield
+
+
+def current_run():
+    """The run tree of the span we are in (None when not tracing)."""
+    return _run()
+
+
+@contextmanager
+def untraced():
+    """LangGraph's own spans carry the whole graph state (applicant data) and, when the case runs inside someone
+    else's trace (a LangSmith experiment), they use THAT trace's client, so our filter cannot be relied on.
+    The graph therefore runs untraced; each stage opens its own masked span instead (`stage_span`)."""
+    if not enabled():
+        yield
+        return
+    from langsmith import tracing_context
+    with tracing_context(enabled=False):
+        yield
+
+
+@contextmanager
+def stage_span(name: str, parent):
+    """A masked span for one pipeline stage, a child of the case span `parent`. Model-call spans nest under it."""
+    if not enabled() or parent is None:
+        yield
+        return
+    from langsmith import tracing_context
+    from langsmith.run_helpers import trace
+    with tracing_context(enabled=True, parent=parent, client=_get_client()):
+        with trace(name=name, run_type="chain", inputs={"_masked": True, "stage": name}) as rt:
+            yield
+            rt.end(outputs={"_masked": True, "stage": name, "ok": True})

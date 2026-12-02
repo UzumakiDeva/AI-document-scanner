@@ -63,6 +63,7 @@ class Run:
         self.max_calls, self.llm_fn, self.vision_fn, self.policy_client = max_calls, llm, vision, policy_client
         self.n = {"tried": 0, "ok": 0, "failed": 0}  # budget and health, independent of the backend
         self.lock = threading.Lock()
+        self.trace_parent = None  # the case's span; stage spans hang under it
         self.mark = {"t": time.time(), "calls": 0, "in": 0, "out": 0, "w": 0}
 
     @property

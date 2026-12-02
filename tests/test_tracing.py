@@ -63,3 +63,11 @@ def test_hide_is_default_deny():
     assert tracing._hide(ok) == ok
     assert tracing._hide({"docs": ["Jane Q Applicant"], "spec": 1}) == {"redacted": True}  # e.g. LangGraph node state
     assert tracing._hide("Jane") == {"redacted": True}
+
+
+def test_stage_span_and_untraced_are_noops_when_tracing_is_off(monkeypatch):
+    monkeypatch.delenv("LANGSMITH_TRACING", raising=False)
+    with tracing.untraced():
+        with tracing.stage_span("ingest", None):
+            ran = True
+    assert ran and tracing.current_run() is None

@@ -169,6 +169,7 @@ def _run_case_traced(pack_dir: str | Path, policy_pdf: str | Path | None = None,
     case_id = case_id or "c-" + uuid.uuid4().hex[:4]
     st, ledger = Status(case_id, out), Ledger()
     run = Run(case_id, out, st, ledger, max_calls=max_calls, llm=llm, vision=vision, policy_client=policy_client)
+    run.trace_parent = tracing.current_run()
     saver, conn = open_checkpointer(out / case_id / "checkpoints.sqlite")  # per case: no cross-case lock contention, removed with the case
     thread = f"{case_id}:" + (_thread_key(pack_dir, spec, policy_pdf) if Path(pack_dir).is_dir() else "none")
     cfg = {"configurable": {"thread_id": thread, "run": run}}
@@ -182,7 +183,8 @@ def _run_case_traced(pack_dir: str | Path, policy_pdf: str | Path | None = None,
             saver.delete_thread(thread)
             first = {"pack_dir": str(pack_dir), "policy_pdf": str(policy_pdf) if policy_pdf else None,
                      "spec": spec, "stage_log": []}
-        case = graph.invoke(first, cfg)["case"]
+        with tracing.untraced():  # see tracing.untraced: stages open their own masked spans
+            case = graph.invoke(first, cfg)["case"]
         saver.delete_thread(thread)  # nothing left to resume (done before "completed" is shown)
         usage.append_case(out / case_id, st.d["started"], ledger.events, ledger.reused, ledger.saved,
                           ledger.saved_unknown)

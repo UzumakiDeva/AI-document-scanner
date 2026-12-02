@@ -21,7 +21,11 @@ stage stays one node with one status/timing record.
 Applicant data must never reach LangSmith. The client is **default-deny** (`tracing.context()`): only payloads
 produced by our allow-list maskers (agent, model, text lengths, hash, output keys, summary counts) are sent; every
 other span input/output, including LangGraph's own per-node state, becomes `{"redacted": true}`.
-`run_case` applies this on every call. Token usage is attached to each model span (the Agent SDK does not report it).
+`run_case` applies this on every call. LangGraph's own spans are switched off (`tracing.untraced`): when a case runs
+inside someone else's trace (a LangSmith experiment) its spans use that trace's client and would bypass the filter.
+Each stage opens its own masked span instead, with the model-call spans nested under it. Inside an experiment the
+top "Target" run (created by LangSmith) still holds the full results by design, which is why evals take synthetic
+packs only. Token usage is attached to each model span (the Agent SDK does not report it).
 
 Environment (the app does not read `.env` itself; start with `set -a; source .env; set +a`):
 ```

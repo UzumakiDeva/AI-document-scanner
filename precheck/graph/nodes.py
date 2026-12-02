@@ -7,6 +7,7 @@ from langchain_core.runnables import RunnableConfig
 from precheck.agents import explain, export, extraction, form, ingest, policy, report, rules
 from precheck.agents.doc_review import review_pack
 from precheck.core import stage_outputs as so
+from precheck.core import tracing
 from precheck.core.models import CaseResults
 from precheck.graph.runtime import CaseFailed, Run, summarize
 
@@ -18,7 +19,8 @@ def stage(name: str):
             run: Run = config["configurable"]["run"]
             run.begin(name)
             try:
-                update, summary = fn(state, run)
+                with tracing.stage_span(name, run.trace_parent):
+                    update, summary = fn(state, run)
             except Exception as e:
                 run.fail(name, e)
                 raise  # the checkpoint keeps every stage that finished; the run records the failure
