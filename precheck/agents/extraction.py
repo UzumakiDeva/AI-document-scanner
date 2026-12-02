@@ -378,25 +378,86 @@ def _colon_pairs(doc) -> list[dict]:
     return out
 
 
+_AMOUNT = re.compile(r"^[-+]?[$£€]?\s?[\d,]+(?:\.\d+)?$")
+_ROW_WORDS = re.compile(r"\b(card payment|direct debit|standing order|cash withdrawal|transfer|deposit|withdrawal|salary|payment|"
+                        r"purchase|refund|cheque|atm)\b", re.I)
+
+
+def _page_lines(page) -> list[str]:
+    return [" ".join(x.split()) for x in page.text.splitlines() if x.strip()]
+
+
+def _norm_value(v) -> str:
+    t = re.sub(r"[\s$£€,]", "", str(v).lower())
+    return t[:-2] if t.endswith(".0") else t[:-3] if t.endswith(".00") else t
+
+
+def _table_rows(doc) -> set:
+    """Text of table rows (a statement's transactions): a line between a date line and an amount line, when that
+    shape repeats. Such a line is a description of one entry, never the label of a field."""
+    rows = set()
+    for p in doc.pages:
+        L = _page_lines(p)
+        hits = [L[i].lower() for i in range(1, len(L) - 1)
+                if dates.parse_date(L[i - 1]) and len(L[i - 1]) < 16 and _AMOUNT.match(L[i + 1]) and not _AMOUNT.match(L[i])]
+        if len(hits) >= 3:
+            rows |= set(hits)
+    return rows
+
+
+def _printed(doc, label: str, value) -> int | None:
+    """Page where `label` is printed AS A LABEL for `value`: 'Label: value' on one line, or the label alone on a line
+    with the value on the next. A label the model reworded, or one that only occurs inside running text, is not found."""
+    lab, want = label.lower().rstrip(":"), _norm_value(value)
+    for p in doc.pages:
+        L = _page_lines(p)
+        for i, line in enumerate(L):
+            low = line.lower()
+            printed = None
+            if low.startswith(lab + ":"):
+                printed = line[len(lab) + 1:]
+            elif low == lab and i + 1 < len(L):
+                printed = L[i + 1]
+            if printed is not None:
+                got = _norm_value(printed)
+                if got and want and (want == got or want in got or got in want):
+                    return p.number
+    return None
+
+
+def _careful(doc, doc_type: str, label: str, value, rows: set) -> int | None:
+    """The page if this looks like a real field of the document, else None. Deliberately strict: a missed field can be
+    added by hand, a table row or a reworded line offered as a field only wastes the underwriter's attention."""
+    words = label.split()
+    if not 3 <= len(label) <= 40 or len(words) > 5 or not label[0].isalpha() or any(c.isdigit() for c in label):
+        return None
+    if label.isupper() or any(c in label for c in "$£€%@#") or len(str(value)) > 80:
+        return None
+    low = label.lower()
+    if _ROW_WORDS.search(label) and doc_type in ("bank_statement", "payslip"):
+        return None
+    if any(r in low or low in r for r in rows):  # a transaction description
+        return None
+    return _printed(doc, label, value)
+
+
 def _propose(store: FactStore, raw: dict, r, doc, known: set) -> None:
-    """Labelled values the model saw that nobody asked for. Offered to the underwriter, never used by a rule."""
-    seen = set()
+    """Labelled values nobody asked for. Offered to the underwriter, never used by a rule. Only values printed as a
+    label on the page are offered (see `_careful`), whoever listed them."""
+    seen, rows = set(), _table_rows(doc)
     items = list(raw.get("other_fields") or [])[:25] + _colon_pairs(doc)  # the model's list, then lines read straight off the page
     for e in items:
         if not isinstance(e, dict) or not isinstance(e.get("label"), str) or not isinstance(e.get("value"), (str, int, float)):
             continue
         label, value = " ".join(e["label"].split())[:60], " ".join(str(e["value"]).split())
         k = amendments_key(r.type, label)
-        if (not label or not value or len(value) > 200 or SENSITIVE.search(label) or k in known or k in seen
-                or _standard(r.type, label)):
+        if (not label or not value or SENSITIVE.search(label) or k in known or k in seen or _standard(r.type, label)):
+            continue
+        page = _careful(doc, r.type, label, value, rows)
+        if page is None:
             continue
         seen.add(k)
-        pg = e.get("page") if isinstance(e.get("page"), int) and 1 <= e["page"] <= len(doc.pages) else 1
-        low = label.lower()
-        found = [p.number for p in doc.pages if low in p.text.lower()]  # the page is where the label is printed, not the model's guess
-        if found and pg not in found:
-            pg = found[0]
-        store.proposed.append({"key": k, "doc_type": r.type, "label": label, "value": value, "file": r.file, "page": pg})
+        store.proposed.append({"key": k, "doc_type": r.type, "label": label, "value": value, "file": r.file, "page": page})
 
 
 def _apply_form(store: FactStore, raw: dict) -> None:
