@@ -89,3 +89,32 @@ def test_stage_metrics_carry_counts_and_verdicts_but_no_applicant_data():
     assert out[0]["by_type"] == {"payslip": 1} and out[1]["needs_review"] == ["EL-01"] and out[1]["by_result"] == {"needs_review": 1, "satisfied": 1}
     assert out[2]["required_documents"] == {"missing": 1} and out[3]["files_read_by_model"] == 1
     assert tracing.stage_metrics("report", {"file": "report.html"}) == {}
+
+
+def test_full_mode_sends_everything_and_is_off_by_default(monkeypatch):
+    secret = "Jane Q Applicant"
+    inp = {"agent": "a", "model": "m", "system": "sys", "user": f"name {secret}", "image_paths": ["/x/j.png"], "ledger": object()}
+    monkeypatch.delenv("PRECHECK_TRACE_FULL", raising=False)
+    assert secret not in json.dumps(tracing.mask_llm_inputs(inp)) and tracing.stage_payload({"a": 1}, {"b": 2}) == {}
+    assert tracing._hide({"docs": secret}) == {"redacted": True}
+    monkeypatch.setenv("PRECHECK_TRACE_FULL", "true")
+    full = tracing.mask_llm_inputs(inp)
+    assert full["user"] == f"name {secret}" and full["image_paths"] == ["/x/j.png"] and "ledger" not in full
+    assert tracing.mask_llm_outputs({"person_name": secret})["output"] == {"person_name": secret}
+    assert tracing._hide({"docs": secret}) == {"docs": secret}
+    assert tracing.stage_payload({"x": Case()}, {"s": secret})["summary"] == {"s": secret}
+
+
+def test_to_jsonable_handles_models_dataclasses_paths_and_long_text():
+    from dataclasses import dataclass
+    from pathlib import Path
+
+    @dataclass
+    class D:
+        p: Path
+        c: Summary
+
+    out = tracing.to_jsonable({"d": D(Path("/a/b"), Case.summary), "t": "x" * (tracing.CAP + 5), "f": len})
+    assert out["d"]["p"] == "/a/b" and out["d"]["c"]["documents"] == 3
+    assert out["t"].endswith("[5 more characters]") and out["f"] == "<function len>"
+    json.dumps(out)

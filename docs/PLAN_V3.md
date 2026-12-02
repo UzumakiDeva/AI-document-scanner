@@ -38,6 +38,12 @@ LANGSMITH_PROJECT=precheck
 LANGSMITH_ENDPOINT=https://eu.api.smith.langchain.com   # EU region only
 ```
 
+### Full mode (opt-in)
+`PRECHECK_TRACE_FULL=true` sends every input and output of the case, each stage and each model call to LangSmith as-is
+(document text, names, dates, amounts; strings capped at 50,000 characters; scan images are referenced by path, not
+uploaded). Default is masked. Use it only where sending that data to your workspace is allowed. Launch entries in
+`.claude/launch.json`: `precheck` (no tracing), `precheck-traced` (masked), `precheck-traced-full`.
+
 ## Evals
 ```
 python -m evals.langsmith_dataset                         # once; idempotent (--dry-run to preview)
