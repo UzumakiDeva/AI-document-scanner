@@ -5,6 +5,8 @@ Tiers (config via env): MODEL_FAST for classification, MODEL_STRONG for policy c
 """
 import json
 import os
+import threading
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 
 from precheck.core import tracing
@@ -15,6 +17,10 @@ MODEL_STRONG = os.getenv("PRECHECK_MODEL_STRONG", "claude-sonnet-5-5")
 
 class BudgetExceeded(RuntimeError):
     pass
+
+
+_local = threading.local()  # per-thread collector of the events one piece of work produced
+_lock = threading.Lock()    # the ledger is shared by the threads of the parallel stages
 
 
 @dataclass
@@ -30,30 +36,45 @@ class Ledger:
     saved: dict = field(default_factory=dict)    # tokens those readings originally cost (when known)
     saved_unknown: int = 0                       # reused readings whose original cost was not recorded
 
+    @contextmanager
+    def collect(self):
+        """Events recorded by THIS thread inside the block (what one reading cost), safe under parallel work."""
+        bucket, prev = [], getattr(_local, "bucket", None)
+        _local.bucket = bucket
+        try:
+            yield bucket
+        finally:
+            _local.bucket = prev
+
     def check(self):
         if self.max_calls is not None and self.calls >= self.max_calls:
             raise BudgetExceeded(f"call budget {self.max_calls} reached")
 
     def reuse(self, agent: str, saved: dict | None = None):
         """A cached reading was used instead of a model call. `saved` = what that reading originally cost."""
-        self.reused[agent] = self.reused.get(agent, 0) + 1
-        if not saved:
-            self.saved_unknown += 1
-            return
-        for k, v in saved.items():
-            self.saved[k] = self.saved.get(k, 0) + (v or 0)
+        with _lock:
+            self.reused[agent] = self.reused.get(agent, 0) + 1
+            if not saved:
+                self.saved_unknown += 1
+                return
+            for k, v in saved.items():
+                self.saved[k] = self.saved.get(k, 0) + (v or 0)
 
     def add(self, agent: str, usage, model: str | None = None, ok: bool = True):
         """Record one call. Failed calls (ok=False) are recorded too: they can still spend tokens."""
-        self.calls += 1
         g = lambda k: getattr(usage, k, 0) or 0
         i, o, c, cc = g("input_tokens"), g("output_tokens"), g("cache_read_input_tokens"), g("cache_creation_input_tokens")
-        self.input_tokens += i; self.output_tokens += o; self.cached_input_tokens += c
+        ev = {"agent": agent, "model": model or "unknown", "in": i, "out": o, "cache_read": c, "cache_creation": cc, "ok": ok}
+        with _lock:
+            self.calls += 1
+            self.input_tokens += i; self.output_tokens += o; self.cached_input_tokens += c
+            a = self.by_agent.setdefault(agent, {"calls": 0, "in": 0, "out": 0})
+            a["calls"] += 1; a["in"] += i; a["out"] += o
+            self.events.append(ev)
+        bucket = getattr(_local, "bucket", None)
+        if bucket is not None:
+            bucket.append(ev)
         tracing.record_usage(agent, model, i, o)
-        a = self.by_agent.setdefault(agent, {"calls": 0, "in": 0, "out": 0})
-        a["calls"] += 1; a["in"] += i; a["out"] += o
-        self.events.append({"agent": agent, "model": model or "unknown", "in": i, "out": o,
-                            "cache_read": c, "cache_creation": cc, "ok": ok})
 
 
 def _usage(res) -> type:

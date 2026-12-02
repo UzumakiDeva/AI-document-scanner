@@ -11,6 +11,7 @@ cannot be found is simply absent, and the rules engine turns absence into needs_
 """
 import json
 from precheck.core import atomic
+from precheck.core.parallel import pmap
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -212,17 +213,17 @@ def _llm_extract(doc, rev, want: list, spec, pdf_path, ledger, llm, vision, incl
     if kp.exists():
         ledger.reuse("extraction", usage.read_sidecar(cost))
         return json.loads(kp.read_text())
-    n0 = len(ledger.events)
     user = "Extract this:\n" + json.dumps(q)
-    if doc.is_scan:
-        raw = vision(agent="extraction", model=MODEL_STRONG, system=SYSTEM, user=user, ledger=ledger,
-                     image_paths=[_scan_image(doc, pdf_path)])
-    else:
-        raw = llm(agent="extraction", model=MODEL_FAST, system=SYSTEM, ledger=ledger,
-                  user=user + "\nDOCUMENT TEXT:\n" + doc.text[:8000])
+    with ledger.collect() as spent:  # only this file's calls, even when several files are read at once
+        if doc.is_scan:
+            raw = vision(agent="extraction", model=MODEL_STRONG, system=SYSTEM, user=user, ledger=ledger,
+                         image_paths=[_scan_image(doc, pdf_path)])
+        else:
+            raw = llm(agent="extraction", model=MODEL_FAST, system=SYSTEM, ledger=ledger,
+                      user=user + "\nDOCUMENT TEXT:\n" + doc.text[:8000])
     kp.parent.mkdir(parents=True, exist_ok=True)
     atomic.write(kp, json.dumps(raw))
-    usage.write_sidecar(cost, ledger.events[n0:])
+    usage.write_sidecar(cost, spent)
     return raw
 
 
@@ -242,10 +243,16 @@ def _coerce(f, v):
 
 
 def extract(spec: PolicySpec, reviews: list[DocReview], docs: list[IngestedDoc], folder: str | Path,
-            ledger: Ledger | None = None, llm=complete_json, vision=complete_json_vision) -> FactStore:
+            ledger: Ledger | None = None, llm=complete_json, vision=complete_json_vision,
+            workers: int | None = None) -> FactStore:
+    """Three steps, so the result does not depend on how many files are read at once:
+      A  (in file order) templates/regex fill the store and list the files that still need a model reading;
+      B  those readings run in parallel (application forms one after another: a form reading can make the next one unnecessary);
+      C  (in file order) the readings are written into the store, exactly as the old one-file-at-a-time loop did."""
     ledger, folder, store = ledger or Ledger(), Path(folder), FactStore()
     needed = {f.id: f for f in spec.facts if f.id in spec.fact_ids_needed()}
     by_file = {d.file: d for d in docs}
+    jobs = []  # [rev, doc, period, missing, raw]
     for rev in reviews:
         r, doc = rev.result, by_file[rev.result.file]
         # a document that is illegible or has pages missing cannot be relied on: a value (or the
@@ -269,18 +276,42 @@ def extract(spec: PolicySpec, reviews: list[DocReview], docs: list[IngestedDoc],
             if fid in needed and r.type in needed[fid].from_docs:
                 store.add(fid, _coerce(needed[fid], v), r.file, pg, period if needed[fid].per_period else None)
         missing = [f for f in want if not store.get(f.id) or all(x.source.file != r.file for x in store.get(f.id))]
-        need_form = r.type == "application_form" and not store.form
-        if missing or need_form:
-            raw = _llm_extract(doc, rev, missing, spec, folder / r.file, ledger, llm, vision, need_form)
-            store.llm_files.append(r.file)
-            for f in missing:
-                e = (raw.get("facts") or {}).get(f.id) or {}
-                pg = e.get("page") if isinstance(e.get("page"), int) and 1 <= e["page"] <= len(doc.pages) else 1
-                store.add(f.id, _coerce(f, e.get("value")), r.file, pg, period if f.per_period else None, 0.8)
-            for fid, e in (raw.get("form_fields") or {}).items():
-                if isinstance(e, dict) and e.get("status") in ("present", "missing", "unreadable"):
-                    store.form[fid] = RawField(fid, e["status"], e.get("value"), e.get("page") or 1)
+        if missing or r.type == "application_form":
+            jobs.append([rev, doc, period, missing, None])
+
+    def read(job, need_form=False):
+        rev, doc, _, missing, _ = job
+        return _llm_extract(doc, rev, missing, spec, folder / rev.result.file, ledger, llm, vision, need_form)
+
+    others = [j for j in jobs if j[0].result.type != "application_form"]
+    for j, raw in zip(others, pmap(read, others, workers)):
+        j[4] = raw
+    for j in jobs:
+        if j[0].result.type != "application_form":
+            continue
+        need_form = not store.form
+        if j[3] or need_form:
+            j[4] = read(j, need_form)
+            _apply_form(store, j[4])
+
+    for rev, doc, period, missing, raw in jobs:
+        if raw is None:
+            continue
+        r = rev.result
+        store.llm_files.append(r.file)
+        for f in missing:
+            e = (raw.get("facts") or {}).get(f.id) or {}
+            pg = e.get("page") if isinstance(e.get("page"), int) and 1 <= e["page"] <= len(doc.pages) else 1
+            store.add(f.id, _coerce(f, e.get("value")), r.file, pg, period if f.per_period else None, 0.8)
+        if r.type != "application_form":
+            _apply_form(store, raw)  # (a non-form reading asks for no form fields; kept for parity with the old loop)
     return store
+
+
+def _apply_form(store: FactStore, raw: dict) -> None:
+    for fid, e in (raw.get("form_fields") or {}).items():
+        if isinstance(e, dict) and e.get("status") in ("present", "missing", "unreadable"):
+            store.form[fid] = RawField(fid, e["status"], e.get("value"), e.get("page") or 1)
 
 
 def run(spec, reviews, docs, folder, ledger=None) -> FactStore:

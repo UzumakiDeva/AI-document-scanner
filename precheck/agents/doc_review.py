@@ -10,6 +10,7 @@ Judgement fields (belongs_to, relevant, complete, duplicate_of) are deterministi
 """
 import json
 from precheck.core import atomic
+from precheck.core.parallel import pmap
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -154,24 +155,24 @@ def read_document(doc: IngestedDoc, pdf_path: Path, ledger: Ledger, llm=complete
         if cached["m"] != "text":  # a model reading was reused (plain-text templates never needed a model)
             ledger.reuse("doc_review", usage.read_sidecar(_cost_path(doc.sha256)))
         return cached["f"], cached["m"]
-    n0 = len(ledger.events)
-    if doc.is_scan:
-        raw = vision(agent="doc_review", model=MODEL_STRONG, system=SYSTEM, ledger=ledger,
-                     user="Review this scanned document.", image_paths=[_scan_image(doc, pdf_path)])
-        out = (_clean(raw), "vision")
-    else:
-        t0 = tier0(doc.text)
-        if t0:
-            out = ({**t0, "legible": "yes" if len(doc.text.split()) >= 15 else "partly"}, "text")
-        elif len(doc.text.split()) < 5:
-            out = (dict(type="undetermined", person_name=None, date_or_period=None, issuer=None,
-                        legible="no", extra={}), "text")
+    with ledger.collect() as spent:  # only this file's calls, even when several files are read at once
+        if doc.is_scan:
+            raw = vision(agent="doc_review", model=MODEL_STRONG, system=SYSTEM, ledger=ledger,
+                         user="Review this scanned document.", image_paths=[_scan_image(doc, pdf_path)])
+            out = (_clean(raw), "vision")
         else:
-            raw = llm(agent="doc_review", model=MODEL_FAST, system=SYSTEM, ledger=ledger,
-                      user="DOCUMENT TEXT:\n" + doc.text[:6000])
-            out = (_clean(raw), "llm_text")
+            t0 = tier0(doc.text)
+            if t0:
+                out = ({**t0, "legible": "yes" if len(doc.text.split()) >= 15 else "partly"}, "text")
+            elif len(doc.text.split()) < 5:
+                out = (dict(type="undetermined", person_name=None, date_or_period=None, issuer=None,
+                            legible="no", extra={}), "text")
+            else:
+                raw = llm(agent="doc_review", model=MODEL_FAST, system=SYSTEM, ledger=ledger,
+                          user="DOCUMENT TEXT:\n" + doc.text[:6000])
+                out = (_clean(raw), "llm_text")
     _cache_put(doc.sha256, {"f": out[0], "m": out[1]})
-    usage.write_sidecar(_cost_path(doc.sha256), ledger.events[n0:])
+    usage.write_sidecar(_cost_path(doc.sha256), spent)
     return out
 
 
@@ -181,11 +182,13 @@ def applicant_name(reviews: dict[str, "DocReview"]) -> str | None:
     return reviews[forms[0]].person_name if forms else None
 
 
-def review_pack(docs: list[IngestedDoc], folder: Path, ledger: Ledger | None = None, **kw) -> list[DocReview]:
+def review_pack(docs: list[IngestedDoc], folder: Path, ledger: Ledger | None = None, workers: int | None = None,
+                **kw) -> list[DocReview]:
     ledger = ledger or Ledger()
     reviews: dict[str, DocReview] = {}
-    for d in docs:
-        f, method = read_document(d, folder / d.file, ledger, **kw)
+    # reading is per file and independent (this is where the model calls are): do it in parallel, keep the order
+    read = pmap(lambda d: read_document(d, folder / d.file, ledger, **kw), docs, workers)
+    for d, (f, method) in zip(docs, read):
         reviews[d.file] = DocReview(
             result=DocumentResult(file=d.file, type=f["type"], belongs_to="unknown", relevant="unknown",
                                   date_or_period=f["date_or_period"], issuer=f["issuer"],
