@@ -239,6 +239,16 @@ def index():
     return (ROOT / "precheck" / "ui" / "index.html").read_text()
 
 
+@app.middleware("http")
+async def always_revalidate(request, call_next):
+    """A re-run replaces results.json / stages.json in place and can finish within a second. Without this a browser may
+    reuse the previous copy (heuristic caching from Last-Modified) and the case page keeps showing the old review."""
+    response = await call_next(request)
+    if request.url.path.startswith("/api/"):
+        response.headers.setdefault("Cache-Control", "no-cache")  # revalidate every time; the ETag keeps it cheap
+    return response
+
+
 @app.exception_handler(Exception)
 async def boom(request, exc):
     return JSONResponse({"detail": "Unexpected server error"}, status_code=500)

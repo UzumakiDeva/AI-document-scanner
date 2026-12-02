@@ -263,3 +263,11 @@ def test_stage_outputs_endpoint_and_rerun_clears_them(client):
     client.post(f"/api/cases/{cid}/rerun")
     wait(client, cid)
     assert "x" not in [s["stage"] for s in client.get(f"/api/cases/{cid}/stages").json()["stages"]]
+
+
+def test_api_responses_are_always_revalidated(client):
+    """A quick re-run replaces results.json in place; a cached copy would show the old review on the case page."""
+    cid = new_case(client)
+    wait(client, cid)
+    for path in (f"/api/cases/{cid}", f"/api/cases/{cid}/results", f"/api/cases/{cid}/stages", "/api/cases"):
+        assert client.get(path).headers["cache-control"] == "no-cache", path

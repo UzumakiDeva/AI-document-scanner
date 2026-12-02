@@ -193,3 +193,11 @@ def test_a_label_the_model_reworded_or_that_is_not_printed_as_a_label_is_not_off
     store = FactStore()
     _propose(store, {"other_fields": model}, NS(type="payslip", file="p.pdf"), doc, set())
     assert sorted(x["label"] for x in store.proposed) == ["Cost centre", "Tax code"]
+
+
+def test_whole_numbers_are_shown_without_a_trailing_zero():
+    from types import SimpleNamespace as NS
+
+    from precheck.agents.extraction import _coerce
+    f = NS(type="string")
+    assert [_coerce(f, v) for v in (400.0, 250, "1257L", 12.5, None)] == ["400", "250", "1257L", "12.5", None]

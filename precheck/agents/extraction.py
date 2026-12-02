@@ -255,6 +255,8 @@ def _coerce(f, v):
             return int(v)
         if f.type == "date":
             return v if dates.valid_iso_date(v) else dates.iso(str(v))
+        if isinstance(v, float) and v.is_integer():
+            v = int(v)  # '400.0' and '250' side by side look like two formats of the same field
         return str(v).strip() or None
     except (TypeError, ValueError):
         return None
