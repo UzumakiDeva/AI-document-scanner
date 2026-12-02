@@ -138,13 +138,54 @@ def untraced():
 
 @contextmanager
 def stage_span(name: str, parent):
-    """A masked span for one pipeline stage, a child of the case span `parent`. Model-call spans nest under it."""
+    """A masked span for one pipeline stage, a child of the case span `parent`. Model-call spans nest under it.
+    Yields a dict: whatever the stage puts there (already reduced to safe counts) becomes the span's output."""
+    out: dict = {}
     if not enabled() or parent is None:
-        yield
+        yield out
         return
     from langsmith import tracing_context
     from langsmith.run_helpers import trace
     with tracing_context(enabled=True, parent=parent, client=_get_client()):
         with trace(name=name, run_type="chain", inputs={"_masked": True, "stage": name}) as rt:
-            yield
-            rt.end(outputs={"_masked": True, "stage": name, "ok": True})
+            yield out
+            rt.end(outputs={"_masked": True, "stage": name, "ok": True, **out})
+
+
+def _count(items, key) -> dict:
+    c: dict = {}
+    for i in items or []:
+        v = str(i.get(key))
+        c[v] = c.get(v, 0) + 1
+    return dict(sorted(c.items()))
+
+
+def stage_metrics(stage: str, summary: dict) -> dict:
+    """What a stage may tell LangSmith: counts, categories, rule ids and verdicts. Never a file name, person,
+    issuer, date, amount or free text (reasons, calculations, warnings are left out too)."""
+    s = summary or {}
+    if stage == "ingest":
+        f = s.get("files", [])
+        return {"files": len(f), "pages": sum(x.get("pages", 0) for x in f), "scan_pages": sum(x.get("scan_pages", 0) for x in f),
+                "unreadable": sum(not x.get("readable", True) for x in f), "pages_missing": sum(bool(x.get("pages_missing")) for x in f)}
+    if stage == "policy":
+        return {"how": s.get("how"), "policy_version": s.get("policy_version"), **(s.get("counts") or {}),
+                "unsupported_rules": s.get("unsupported_rules", [])}
+    if stage == "doc_review":
+        d = s.get("documents", [])
+        return {"documents": len(d), "by_type": _count(d, "type"), "by_method": _count(d, "method"),
+                "relevant": _count(d, "relevant"), "duplicates": sum(bool(x.get("duplicate_of")) for x in d)}
+    if stage == "extraction":
+        return {"facts": s.get("fact_count", 0), "form_fields": len(s.get("form_fields", [])),
+                "files_read_by_model": len(s.get("read_by_model", []))}
+    if stage == "form":
+        return {"form_complete": s.get("form_complete"), "form_fields": _count(s.get("fields"), "status"),
+                "required_documents": _count(s.get("required_documents"), "status")}
+    if stage == "rules":
+        r = s.get("rules", [])
+        return {"rules": len(r), "by_result": _count(r, "result"),
+                "not_satisfied": [x["rule_id"] for x in r if x.get("result") == "not_satisfied"],
+                "needs_review": [x["rule_id"] for x in r if x.get("result") == "needs_review"]}
+    if stage == "export":
+        return {"summary": s.get("summary"), "schema_valid": s.get("schema_valid")}
+    return {}

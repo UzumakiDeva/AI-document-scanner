@@ -23,7 +23,10 @@ produced by our allow-list maskers (agent, model, text lengths, hash, output key
 other span input/output, including LangGraph's own per-node state, becomes `{"redacted": true}`.
 `run_case` applies this on every call. LangGraph's own spans are switched off (`tracing.untraced`): when a case runs
 inside someone else's trace (a LangSmith experiment) its spans use that trace's client and would bypass the filter.
-Each stage opens its own masked span instead, with the model-call spans nested under it. Inside an experiment the
+Each stage opens its own masked span instead, with the model-call spans nested under it. A stage span's output is
+reduced to counts and verdicts (`tracing.stage_metrics`): files/pages, documents by type and method, facts found,
+required documents by status, rule results with rule ids, plus seconds, model calls, tokens and warning count.
+Never file names, people, issuers, dates, amounts, reasons or calculations. Inside an experiment the
 top "Target" run (created by LangSmith) still holds the full results by design, which is why evals take synthetic
 packs only. Token usage is attached to each model span (the Agent SDK does not report it).
 

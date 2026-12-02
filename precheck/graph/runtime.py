@@ -108,6 +108,13 @@ class Run:
                         l.input_tokens - m["in"], l.output_tokens - m["out"], self.st.d["warnings"][m["w"]:],
                         error=error)
 
+    def delta(self) -> dict:
+        """Cost of the stage so far, as safe numbers for the stage span."""
+        l, m = self.ledger, self.mark
+        return {"seconds": round(time.time() - m["t"], 2), "model_calls": l.calls - m["calls"],
+                "tokens_in": l.input_tokens - m["in"], "tokens_out": l.output_tokens - m["out"],
+                "warnings": len(self.st.d["warnings"]) - m["w"]}
+
     def done(self, stage: str, summary: dict) -> dict:
         """Save this stage's output for the UI; never allowed to affect the case. Returns the stage entry."""
         e = self._entry(stage, "done", summary)

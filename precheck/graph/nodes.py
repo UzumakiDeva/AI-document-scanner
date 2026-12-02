@@ -19,8 +19,9 @@ def stage(name: str):
             run: Run = config["configurable"]["run"]
             run.begin(name)
             try:
-                with tracing.stage_span(name, run.trace_parent):
+                with tracing.stage_span(name, run.trace_parent) as span:
                     update, summary = fn(state, run)
+                    span.update(tracing.stage_metrics(name, summary), **run.delta())
             except Exception as e:
                 run.fail(name, e)
                 raise  # the checkpoint keeps every stage that finished; the run records the failure

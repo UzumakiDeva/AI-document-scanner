@@ -71,3 +71,21 @@ def test_stage_span_and_untraced_are_noops_when_tracing_is_off(monkeypatch):
         with tracing.stage_span("ingest", None):
             ran = True
     assert ran and tracing.current_run() is None
+
+
+def test_stage_metrics_carry_counts_and_verdicts_but_no_applicant_data():
+    from precheck.core import stage_outputs as so
+    secret = "Jane Q Applicant"
+    docs = {"documents": [{"file": f"{secret}.pdf", "type": "payslip", "method": "text", "relevant": "yes",
+                           "issuer": "Acme Ltd", "date_or_period": "2026-07", "duplicate_of": None}]}
+    rules = {"rules": [{"rule_id": "EL-01", "result": "needs_review", "reason": f"{secret} born 1990", "calculation": "x", "values": []},
+                       {"rule_id": "EL-02", "result": "satisfied", "reason": None, "calculation": None, "values": []}]}
+    form = {"form_complete": True, "fields": [{"id": "AF-01", "status": "present", "value": secret}],
+            "required_documents": [{"id": "RD-01", "status": "missing", "satisfied_by": [f"{secret}.pdf"], "reason": secret}]}
+    out = [tracing.stage_metrics("doc_review", docs), tracing.stage_metrics("rules", rules),
+           tracing.stage_metrics("form", form), tracing.stage_metrics("extraction", {"fact_count": 3, "form_fields": [1], "read_by_model": ["a.pdf"]})]
+    blob = json.dumps(out)
+    assert "Jane" not in blob and "Acme" not in blob and "2026-07" not in blob and "1990" not in blob and ".pdf" not in blob
+    assert out[0]["by_type"] == {"payslip": 1} and out[1]["needs_review"] == ["EL-01"] and out[1]["by_result"] == {"needs_review": 1, "satisfied": 1}
+    assert out[2]["required_documents"] == {"missing": 1} and out[3]["files_read_by_model"] == 1
+    assert tracing.stage_metrics("report", {"file": "report.html"}) == {}
