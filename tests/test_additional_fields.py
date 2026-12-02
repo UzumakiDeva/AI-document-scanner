@@ -81,3 +81,46 @@ def test_without_discovery_template_documents_need_no_model_call(client):
     cid = new_case(client)
     wait(client, cid)
     assert client.get(f"/api/cases/{cid}/additional-fields").json()["proposed"] == []
+
+
+def test_standard_content_is_not_offered_as_new_but_extras_are():
+    from precheck.agents.extraction import _standard
+    for t, l in [("payslip", "Net pay"), ("payslip", "Employee number"), ("bank_statement", "Closing balance"),
+                 ("bank_statement", "SALARY COPPERLEAF RETAIL LTD"), ("photo_id", "Date of expiry"), ("application_form", "Loan amount")]:
+        assert _standard(t, l), (t, l)
+    for t, l in [("payslip", "Overtime pay"), ("payslip", "Tax code"), ("bank_statement", "Average daily balance"),
+                 ("bank_statement", "Overdraft limit"), ("application_form", "Number of dependants")]:
+        assert not _standard(t, l), (t, l)
+
+
+def test_a_template_read_application_form_is_still_read_for_new_values(client, monkeypatch):
+    """The form is understood without a model; with discovery on it still gets one reading, so extra form lines are found."""
+    monkeypatch.setenv("PRECHECK_DISCOVER_FIELDS", "on")
+    from precheck.api import app as appmod
+    seen = []
+
+    def llm(**kw):
+        if kw.get("agent") == "extraction" and '"file_type": "application_form"' in kw.get("user", ""):
+            seen.append(1)
+            return {"other_fields": [{"label": "Number of dependants", "value": "2", "page": 1}]}
+        return {}
+
+    appmod.app.state.runner = lambda pack, *, case_id, spec, out: orchestrator.run_case(
+        pack, None, case_id=case_id, spec=spec, out=out, vision=scan, llm=llm)
+    cid = new_case(client)
+    wait(client, cid)
+    p = client.get(f"/api/cases/{cid}/additional-fields").json()["proposed"]
+    assert seen and [(x["doc_type"], x["label"]) for x in p] == [("application_form", "Number of dependants")]
+
+
+def test_label_value_lines_are_read_off_the_page_without_a_model():
+    from types import SimpleNamespace as NS
+
+    from precheck.agents.extraction import FactStore, _colon_pairs, _propose
+    doc = NS(pages=[NS(number=1, text="Pay period\n01 Jul\nTax code: 1257L\nNet pay transferred to bank account ending 6619.\nNet pay: $2,240.00"),
+                    NS(number=2, text="Referral code: HLF-REF-0098\nPage: 2 of 2")])
+    assert [(p["label"], p["value"], p["page"]) for p in _colon_pairs(doc)] == [
+        ("Tax code", "1257L", 1), ("Net pay", "$2,240.00", 1), ("Referral code", "HLF-REF-0098", 2), ("Page", "2 of 2", 2)]
+    store = FactStore()
+    _propose(store, {"other_fields": [{"label": "Tax code", "value": "1257L", "page": 2}]}, NS(type="payslip", file="p.pdf"), doc, set())
+    assert [(x["label"], x["page"]) for x in store.proposed] == [("Tax code", 1), ("Referral code", 2)]  # page = where it is printed; Net pay, Page filtered

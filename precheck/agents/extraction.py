@@ -208,8 +208,9 @@ Rules: report only what is printed; never estimate or infer. If a value is absen
 (for form fields status "unreadable"; a blank field is "missing"). Dates YYYY-MM-DD, months YYYY-MM, money as plain numbers,
 counts as integers. `form_fields` only for the application form (omit otherwise). Net/returned-payment counts etc. exactly as defined.
 If the request has "list_other_fields": true, also return "other_fields": [{"label": <text as printed>, "value": <string|number>, "page": n}] for
-labelled values printed on the document that are NOT among the facts/fields asked for (at most 15; short label: value pairs only, no paragraphs; never
-gender, ethnicity, religion, nationality, health or other personal characteristics)."""
+every labelled value ("Label: value" or a label with its value next to or under it) that is NOT among the facts/fields asked for, wherever it sits
+on the page, including lines after the footer or in a margin. Ordinary content (names, balances, pay lines) may be included: the program
+filters it. List extra-looking lines first. At most 25; short label: value pairs only, no paragraphs; never gender, ethnicity, religion, nationality, health or other personal characteristics."""
 
 
 def _discover(spec) -> bool:
@@ -223,7 +224,7 @@ def _llm_extract(doc, rev, want: list, spec, pdf_path, ledger, llm, vision, incl
         q["list_other_fields"] = True
     if include_form:
         q["form_fields_wanted"] = {f.id: f.name for f in spec.form_fields}
-    key = f".cache/facts/{doc.sha256}_{'-'.join(sorted(f.id for f in want))}{'_F' if include_form else ''}{'_D' if discover else ''}.json"
+    key = f".cache/facts/{doc.sha256}_{'-'.join(sorted(f.id for f in want))}{'_F' if include_form else ''}{'_D3' if discover else ''}.json"
     kp = Path(key)
     cost = kp.with_name(kp.stem + ".usage.json")
     if kp.exists():
@@ -235,8 +236,9 @@ def _llm_extract(doc, rev, want: list, spec, pdf_path, ledger, llm, vision, incl
             raw = vision(agent="extraction", model=MODEL_STRONG, system=SYSTEM, user=user, ledger=ledger,
                          image_paths=[_scan_image(doc, pdf_path)])
         else:
+            body = doc.text if not discover else "\n".join(f"--- page {p.number} ---\n{p.text}" for p in doc.pages)
             raw = llm(agent="extraction", model=MODEL_FAST, system=SYSTEM, ledger=ledger,
-                      user=user + "\nDOCUMENT TEXT:\n" + doc.text[:8000])
+                      user=user + "\nDOCUMENT TEXT:\n" + body[:8000])
     kp.parent.mkdir(parents=True, exist_ok=True)
     atomic.write(kp, json.dumps(raw))
     usage.write_sidecar(cost, spent)
@@ -312,7 +314,7 @@ def extract(spec: PolicySpec, reviews: list[DocReview], docs: list[IngestedDoc],
         if j[0].result.type != "application_form":
             continue
         need_form = not store.form
-        if j[3] or need_form:
+        if j[3] or need_form or discover:  # a template-read form still gets one reading to look for new labelled values
             j[4] = read(j, need_form)
             _apply_form(store, j[4])
 
@@ -331,18 +333,69 @@ def extract(spec: PolicySpec, reviews: list[DocReview], docs: list[IngestedDoc],
     return store
 
 
+# Ordinary content of each standard type (the words its templates and readings already use). Offering these as
+# "new values" would only bury the genuinely new ones, whatever the model lists.
+STANDARD = {
+    "payslip": ["employee name", "employee number", "employee", "pay period", "pay date", "basic pay", "income tax", "social security",
+                "pension", "gross pay", "total deductions", "net pay", "bank account", "employer", "earnings", "deductions"],
+    "bank_statement": ["bank", "account holder", "address", "account number", "statement period", "statement date", "opening balance",
+                       "closing balance", "money in", "money out", "all amounts", "currency", "date", "description", "paid in", "paid out",
+                       "balance"],
+    "photo_id": ["document type", "issued by", "issuing authority", "surname", "given names", "full name", "date of birth", "id number",
+                 "document number", "date of issue", "date of expiry", "expiry", "footer", "signature", "place of birth"],
+    "application_form": ["full name", "date of birth", "current address", "contact phone", "employer name", "employment start",
+                         "employment type", "net monthly income", "loan amount", "loan term", "loan purpose", "applicant signature",
+                         "date signed", "received on", "application reference", "channel", "declaration"],
+    "proof_of_address": ["name", "address", "date", "issuer", "account number", "amount due", "statement date", "bill date"],
+    "employment_letter": ["employee", "employer", "name", "start date", "employment type", "job title", "date", "issuer"],
+}
+
+
+GENERIC = {"name", "page", "page number", "date", "reference", "signature", "total", "note", "notes"}
+
+
+def _standard(doc_type: str, label: str) -> bool:
+    """True for a label the standard type already carries, or a transaction row such as 'SALARY COPPERLEAF RETAIL LTD'."""
+    if label.isupper() and len(label) > 3:
+        return True
+    if " ".join(label.lower().split()) in GENERIC:
+        return True
+    low = " ".join(re.sub(r"[^a-z0-9 ]", " ", label.lower()).split())
+    return any(low == w or low.startswith(w + " ") for w in STANDARD.get(doc_type, []))
+
+
+_PAIR = re.compile(r"^\s*([A-Za-z][A-Za-z0-9 /&'()-]{2,40}?)\s*:\s+(\S.{0,150}?)\s*$")
+
+
+def _colon_pairs(doc) -> list[dict]:
+    """'Label: value' lines in the page text. No model: the model alone sometimes overlooks a line."""
+    out = []
+    for p in doc.pages:
+        for line in p.text.splitlines():
+            m = _PAIR.match(line)
+            if m and not m[2].lower().startswith(("http", "//")):
+                out.append({"label": m[1], "value": m[2], "page": p.number})
+    return out
+
+
 def _propose(store: FactStore, raw: dict, r, doc, known: set) -> None:
     """Labelled values the model saw that nobody asked for. Offered to the underwriter, never used by a rule."""
     seen = set()
-    for e in (raw.get("other_fields") or [])[:15]:
+    items = list(raw.get("other_fields") or [])[:25] + _colon_pairs(doc)  # the model's list, then lines read straight off the page
+    for e in items:
         if not isinstance(e, dict) or not isinstance(e.get("label"), str) or not isinstance(e.get("value"), (str, int, float)):
             continue
         label, value = " ".join(e["label"].split())[:60], " ".join(str(e["value"]).split())
         k = amendments_key(r.type, label)
-        if not label or not value or len(value) > 200 or SENSITIVE.search(label) or k in known or k in seen:
+        if (not label or not value or len(value) > 200 or SENSITIVE.search(label) or k in known or k in seen
+                or _standard(r.type, label)):
             continue
         seen.add(k)
         pg = e.get("page") if isinstance(e.get("page"), int) and 1 <= e["page"] <= len(doc.pages) else 1
+        low = label.lower()
+        found = [p.number for p in doc.pages if low in p.text.lower()]  # the page is where the label is printed, not the model's guess
+        if found and pg not in found:
+            pg = found[0]
         store.proposed.append({"key": k, "doc_type": r.type, "label": label, "value": value, "file": r.file, "page": pg})
 
 
