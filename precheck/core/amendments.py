@@ -46,7 +46,7 @@ def _save(policy_id: str, d: dict) -> None:
     atomic.write(_path(policy_id), json.dumps(d, indent=1))
 
 
-def add_field(policy_id: str, label: str, doc_type: str, description: str = "") -> dict:
+def add_field(policy_id: str, label: str, doc_type: str, description: str = "", fact_id: str | None = None) -> dict:
     label = " ".join((label or "").split())[:60]
     if not label:
         raise lib.PolicyError("Give the field a name")
@@ -60,7 +60,8 @@ def add_field(policy_id: str, label: str, doc_type: str, description: str = "") 
             if key(f["doc_type"], f["label"]) == key(doc_type, label):
                 return f  # already added: idempotent
         n = max([int(f["id"][3:]) for f in d["extra_fields"]] + [0]) + 1
-        f = {"id": f"XF-{n:02d}", "label": label, "doc_type": doc_type, "description": (description or "")[:200]}
+        f = {"id": f"XF-{n:02d}", "label": label, "doc_type": doc_type, "description": (description or "")[:200],
+             "fact_id": fact_id or None}
         d["extra_fields"].append(f)
         _save(policy_id, d)
         return f

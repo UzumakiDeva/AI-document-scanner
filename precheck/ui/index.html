@@ -411,19 +411,26 @@ function additionalCard(id, res, af, busy, act, err){
   const rows = (res && res.additional_fields) || [];
   const parts = [];
   if (af.proposed.length){
-    parts.push(h("h4", {style: "margin:8px 0 4px"}, "New values found (" + af.proposed.length + ")"),
-      h("p", {class: "mut"}, "The review saw these labelled values. Collecting one adds it to every case of this policy; it is shown only and never changes a result."),
+    parts.push(h("h4", {style: "margin:8px 0 4px"}, "Values a rule could use (" + af.proposed.length + ")"),
+      h("p", {class: "mut"}, "These documents carry a value that answers something the policy's rules check, but the policy does not read it from this kind of document. Using it adds it as another source for every case of this policy; if it disagrees with the other sources the rule is flagged for review."),
       af.proposed.map(g => h("div", {class: "finding"},
         h("div", {class: "spread"}, h("span", {}, h("strong", {}, g.label), " ", h("span", {class: "mut"}, "on " + (DOC_TYPES[g.doc_type] || g.doc_type))),
           h("span", {class: "row top"},
-            h("button", {disabled: busy, onclick: () => act(async () => { await post("/additional-fields", {label: g.label, doc_type: g.doc_type}); await rerun(); }, err)}, "Collect and re-run"),
+            h("button", {disabled: busy, onclick: () => act(async () => { await post("/additional-fields", {label: g.label, doc_type: g.doc_type, fact_id: g.fact}); await rerun(); }, err)}, "Use and re-run"),
             h("button", {class: "sec", disabled: busy, onclick: () => act(() => post("/additional-fields/ignore", {key: g.key}), err)}, "Ignore"))),
+        h("div", {class: "mut"}, "Answers: " + (g.fact_description || g.fact) + (g.rules.length ? " · used by " + g.rules.join(", ") : "")),
         h("ul", {class: "vals"}, g.seen.slice(0, 5).map(v => h("li", {}, String(v.value) + " — ", srcLink(id, {file: v.file, page: v.page}))),
           g.seen.length > 5 ? h("li", {class: "mut"}, "… and " + (g.seen.length - 5) + " more") : null))));
   }
   if (af.approved.length){
-    parts.push(h("h4", {style: "margin:12px 0 4px"}, "Collected fields (" + af.approved.length + ")"));
+    parts.push(h("h4", {style: "margin:12px 0 4px"}, "Added fields (" + af.approved.length + ")"));
     for (const f of af.approved){
+      if (f.fact_id){
+        parts.push(h("div", {class: "finding"}, h("div", {class: "spread"}, h("span", {}, h("strong", {}, f.label), " ", h("span", {class: "code"}, f.id), " ",
+          h("span", {class: "mut"}, "from " + (DOC_TYPES[f.doc_type] || f.doc_type))), badge(["Used by rules", "ok"])),
+          h("div", {class: "mut"}, "Another source for: " + (f.fact || f.fact_id) + (f.rules.length ? " · used by " + f.rules.join(", ") : ""))));
+        continue;
+      }
       const mine = rows.filter(r => r.id === f.id), found = mine.filter(r => !r.entered_by_reviewer && r.status === "present");
       const typed = af.entered[f.id];
       const inp = h("input", {type: "text", maxlength: "500", value: typed || "", placeholder: "Type a value", "aria-label": "Value for " + f.label, disabled: busy});
@@ -473,13 +480,14 @@ function additionalDocsCard(id, res, ad, busy, act, err){
     own = h("select", {"aria-label": "Whose document", style: "width:auto", disabled: busy}, h("option", {value: "applicant"}, "Applicant's own"), h("option", {value: "any"}, "Any person"));
   const exp = h("input", {type: "checkbox", "aria-label": "Must not be expired", disabled: busy}),
     age = h("input", {type: "number", min: "1", max: "120", placeholder: "months", "aria-label": "Maximum age in months", style: "width:90px", disabled: busy});
-  parts.push(h("details", {style: "margin-top:10px"}, h("summary", {}, "Require another kind of document"),
+  const add = h("details", {style: "margin-top:10px"}, h("summary", {class: "mut"}, "Require another kind of document"),
     h("form", {class: "row top", style: "margin-top:8px", onsubmit: e => { e.preventDefault(); if (!name.value.trim()) return;
       act(async () => { await post("/additional-documents", {name: name.value, description: desc.value, owner: own.value,
         not_expired: exp.checked, max_age_months: age.value ? parseInt(age.value, 10) : null}); await rerun(); }, err); }},
       name, desc, own, h("label", {class: "row top"}, exp, "Date must not be past"), h("label", {class: "row top"}, "Dated within", age, "months"),
-      h("button", {type: "submit", disabled: busy}, "Require and re-run"))));
-  return h("div", {class: "card"}, h("h3", {style: "margin-top:0"}, "Additional documents"), parts.flat());
+      h("button", {type: "submit", disabled: busy}, "Require and re-run")));
+  if (!parts.length) return add;   // nothing found or required: no section, only the small way to add a kind
+  return h("div", {class: "card"}, h("h3", {style: "margin-top:0"}, "Additional documents"), parts.flat(), add);
 }
 
 async function caseView(id){

@@ -59,6 +59,7 @@ class ExtraField(BaseModel):
     label: str
     doc_type: DocType
     description: str = ""
+    fact_id: Optional[str] = None  # set: this value is one more source of that policy fact, so the rules read it
 
 
 class ExtraDocument(BaseModel):

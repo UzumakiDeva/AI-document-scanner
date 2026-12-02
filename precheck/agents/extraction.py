@@ -9,6 +9,7 @@ Tiers per file, cheapest first:
 Only the applicant's own, non-duplicate documents are read; nothing is estimated. A value that
 cannot be found is simply absent, and the rules engine turns absence into needs_review.
 """
+import hashlib
 import json
 import os
 from precheck.core import atomic
@@ -207,10 +208,11 @@ You extract specific facts from one loan-application document. Return one JSON o
 Rules: report only what is printed; never estimate or infer. If a value is absent use value null. If it is there but cannot be read use null
 (for form fields status "unreadable"; a blank field is "missing"). Dates YYYY-MM-DD, months YYYY-MM, money as plain numbers,
 counts as integers. `form_fields` only for the application form (omit otherwise). Net/returned-payment counts etc. exactly as defined.
-If the request has "list_other_fields": true, also return "other_fields": [{"label": <text as printed>, "value": <string|number>, "page": n}] for
-every labelled value ("Label: value" or a label with its value next to or under it) that is NOT among the facts/fields asked for, wherever it sits
-on the page, including lines after the footer or in a margin. Ordinary content (names, balances, pay lines) may be included: the program
-filters it. List extra-looking lines first. At most 25; short label: value pairs only, no paragraphs; never gender, ethnicity, religion, nationality, health or other personal characteristics."""
+If the request has "list_other_fields": true, also return "other_fields": [{"label": <text exactly as printed>, "value": <string|number>, "page": n,
+"fact": <id from "known_facts">}] for each labelled value on the document whose answer is one of the "known_facts" (same meaning, not merely
+similar; the document type is not normally read for it). The label must be printed on the page next to its value. Do not list anything that
+does not answer a known fact. Usually there are none: return [] then. Never gender, ethnicity, religion, nationality, health or other personal
+characteristics."""
 
 
 def _discover(spec) -> bool:
@@ -218,13 +220,15 @@ def _discover(spec) -> bool:
     return amendments.discovering(spec)
 
 
-def _llm_extract(doc, rev, want: list, spec, pdf_path, ledger, llm, vision, include_form, discover=False) -> dict:
+def _llm_extract(doc, rev, want: list, spec, pdf_path, ledger, llm, vision, include_form, discover=False,
+                 known_facts: dict | None = None) -> dict:
     q = {"file_type": rev.result.type, "facts_wanted": {f.id: f.description for f in want}}
     if discover:
         q["list_other_fields"] = True
+        q["known_facts"] = {fid: f.description for fid, f in (known_facts or {}).items()}
     if include_form:
         q["form_fields_wanted"] = {f.id: f.name for f in spec.form_fields}
-    key = f".cache/facts/{doc.sha256}_{'-'.join(sorted(f.id for f in want))}{'_F' if include_form else ''}{'_D3' if discover else ''}.json"
+    key = f".cache/facts/{doc.sha256}_{'-'.join(sorted(f.id for f in want))}{'_F' if include_form else ''}{'_D4' + hashlib.sha256(','.join(sorted(known_facts or {})).encode()).hexdigest()[:6] if discover else ''}.json"
     kp = Path(key)
     cost = kp.with_name(kp.stem + ".usage.json")
     if kp.exists():
@@ -271,10 +275,22 @@ def extract(spec: PolicySpec, reviews: list[DocReview], docs: list[IngestedDoc],
       C  (in file order) the readings are written into the store, exactly as the old one-file-at-a-time loop did."""
     ledger, folder, store = ledger or Ledger(), Path(folder), FactStore()
     needed = {f.id: f for f in spec.facts if f.id in spec.fact_ids_needed()}
-    for x in spec.extra_fields:  # values an underwriter asked to collect (shown, never read by a rule)
-        needed[x.id] = Fact_(id=x.id, description=f"{x.label} ({x.description})" if x.description else x.label,
-                             from_docs=[x.doc_type])
+    policy_facts = dict(needed)  # what the rules read, before any amendment
+    linked = {(x.fact_id, x.doc_type) for x in spec.extra_fields if x.fact_id}
+    for x in spec.extra_fields:
+        if x.fact_id in needed:  # one more place to read a fact the rules already use: the rules see the value
+            f = needed[x.fact_id]
+            if x.doc_type not in f.from_docs:
+                needed[x.fact_id] = f.model_copy(update={"from_docs": [*f.from_docs, x.doc_type]})
+        else:  # collected and shown only
+            needed[x.id] = Fact_(id=x.id, description=f"{x.label} ({x.description})" if x.description else x.label,
+                                 from_docs=[x.doc_type])
     discover = _discover(spec)
+
+    def candidates(doc_type: str) -> dict:
+        """Facts the rules use that this kind of document is not read for: where a new value could matter."""
+        return {i: f for i, f in policy_facts.items() if doc_type not in f.from_docs and (i, doc_type) not in linked}
+
     known = {amendments_key(x.doc_type, x.label) for x in spec.extra_fields} | set(spec.ignored_fields)
     known |= {amendments_key("application_form", x.name) for x in spec.form_fields}
     by_file = {d.file: d for d in docs}
@@ -307,7 +323,8 @@ def extract(spec: PolicySpec, reviews: list[DocReview], docs: list[IngestedDoc],
 
     def read(job, need_form=False):
         rev, doc, _, missing, _ = job
-        return _llm_extract(doc, rev, missing, spec, folder / rev.result.file, ledger, llm, vision, need_form, discover)
+        return _llm_extract(doc, rev, missing, spec, folder / rev.result.file, ledger, llm, vision, need_form, discover,
+                            candidates(rev.result.type) if discover else None)
 
     others = [j for j in jobs if j[0].result.type != "application_form"]
     for j, raw in zip(others, pmap(read, others, workers)):
@@ -329,7 +346,7 @@ def extract(spec: PolicySpec, reviews: list[DocReview], docs: list[IngestedDoc],
             e = (raw.get("facts") or {}).get(f.id) or {}
             pg = e.get("page") if isinstance(e.get("page"), int) and 1 <= e["page"] <= len(doc.pages) else 1
             store.add(f.id, _coerce(f, e.get("value")), r.file, pg, period if f.per_period else None, 0.8)
-        _propose(store, raw, r, doc, known)
+        _propose(store, raw, r, doc, known, candidates(r.type) if discover else {})
         if r.type != "application_form":
             _apply_form(store, raw)  # (a non-form reading asks for no form fields; kept for parity with the old loop)
     return store
@@ -366,20 +383,6 @@ def _standard(doc_type: str, label: str) -> bool:
     return any(low == w or low.startswith(w + " ") for w in STANDARD.get(doc_type, []))
 
 
-_PAIR = re.compile(r"^\s*([A-Za-z][A-Za-z0-9 /&'()-]{2,40}?)\s*:\s+(\S.{0,150}?)\s*$")
-
-
-def _colon_pairs(doc) -> list[dict]:
-    """'Label: value' lines in the page text. No model: the model alone sometimes overlooks a line."""
-    out = []
-    for p in doc.pages:
-        for line in p.text.splitlines():
-            m = _PAIR.match(line)
-            if m and not m[2].lower().startswith(("http", "//")):
-                out.append({"label": m[1], "value": m[2], "page": p.number})
-    return out
-
-
 _AMOUNT = re.compile(r"^[-+]?[$£€]?\s?[\d,]+(?:\.\d+)?$")
 _ROW_WORDS = re.compile(r"\b(card payment|direct debit|standing order|cash withdrawal|transfer|deposit|withdrawal|salary|payment|"
                         r"purchase|refund|cheque|atm)\b", re.I)
@@ -392,6 +395,21 @@ def _page_lines(page) -> list[str]:
 def _norm_value(v) -> str:
     t = re.sub(r"[\s$£€,]", "", str(v).lower())
     return t[:-2] if t.endswith(".0") else t[:-3] if t.endswith(".00") else t
+
+
+def _same_value(printed: str, value) -> bool:
+    """The value the model gave is the one printed: same text, or the same date or number written differently
+    ('12 Apr 2021' and '2021-04-12', '$400.00' and 400)."""
+    got, want = _norm_value(printed), _norm_value(value)
+    if not got or not want:
+        return False
+    if want == got or want in got or got in want:
+        return True
+    d1, d2 = dates.parse_date(str(printed).strip()), dates.parse_date(str(value).strip())
+    if d1 and d2:
+        return d1 == d2
+    m1, m2 = money(str(printed)), money(str(value))
+    return m1 is not None and m2 is not None and float(m1) == float(m2) and bool(re.fullmatch(r"[\s$£€\d,.\-]+", str(printed).strip()))
 
 
 def _table_rows(doc) -> set:
@@ -421,8 +439,7 @@ def _printed(doc, label: str, value) -> int | None:
             elif low == lab and i + 1 < len(L):
                 printed = L[i + 1]
             if printed is not None:
-                got = _norm_value(printed)
-                if got and want and (want == got or want in got or got in want):
+                if _same_value(printed, value):
                     return p.number
     return None
 
@@ -443,23 +460,37 @@ def _careful(doc, doc_type: str, label: str, value, rows: set) -> int | None:
     return _printed(doc, label, value)
 
 
-def _propose(store: FactStore, raw: dict, r, doc, known: set) -> None:
-    """Labelled values nobody asked for. Offered to the underwriter, never used by a rule. Only values printed as a
-    label on the page are offered (see `_careful`), whoever listed them."""
+def _fits(fact, value) -> bool:
+    """The value has the kind of content the fact holds (a date for a date fact, a number for a number...)."""
+    v = str(value)
+    if fact.type == "date":
+        return dates.parse_date(v) is not None
+    if fact.type == "number":
+        return money(v) is not None
+    if fact.type == "count":
+        return v.strip().isdigit()
+    return True
+
+
+def _propose(store: FactStore, raw: dict, r, doc, known: set, cands: dict) -> None:
+    """A value is offered only if it answers a fact the policy's rules use (the model names which one) and is printed on
+    the page as a label with that value (see `_careful`). Anything else is not shown: no rule could use it."""
     seen, rows = set(), _table_rows(doc)
-    items = list(raw.get("other_fields") or [])[:25] + _colon_pairs(doc)  # the model's list, then lines read straight off the page
-    for e in items:
+    for e in list(raw.get("other_fields") or [])[:25]:
         if not isinstance(e, dict) or not isinstance(e.get("label"), str) or not isinstance(e.get("value"), (str, int, float)):
             continue
+        fact = cands.get(e.get("fact"))
         label, value = " ".join(e["label"].split())[:60], " ".join(str(e["value"]).split())
         k = amendments_key(r.type, label)
-        if (not label or not value or SENSITIVE.search(label) or k in known or k in seen or _standard(r.type, label)):
+        if (fact is None or not label or not value or SENSITIVE.search(label) or k in known or k in seen
+                or _standard(r.type, label) or not _fits(fact, e["value"])):
             continue
         page = _careful(doc, r.type, label, value, rows)
         if page is None:
             continue
         seen.add(k)
-        store.proposed.append({"key": k, "doc_type": r.type, "label": label, "value": value, "file": r.file, "page": page})
+        store.proposed.append({"key": k, "doc_type": r.type, "label": label, "value": value, "file": r.file, "page": page,
+                               "fact": fact.id})
 
 
 def _apply_form(store: FactStore, raw: dict) -> None:

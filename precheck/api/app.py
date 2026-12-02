@@ -103,16 +103,25 @@ def additional_fields(case_id: str):
     """Fields the underwriter asked to collect (shared by the policy), new values the last run saw that nobody
     asked for (`proposed`), and the values typed in for this case."""
     d, pid = _call(cs.case_dir, case_id), _call(cs.policy_id, case_id)
-    return {"approved": _policy(amendments.load, pid)["extra_fields"], "proposed": additional.proposals(d, pid),
-            "entered": additional.entered(d)}
+    spec = _policy(lib.spec, pid)
+    facts = {f.id: f.description for f in spec.facts}
+    used_by = lambda fid: [r.id for r in spec.rules if fid in r.facts] + [m.id for m in spec.metrics if m.fact == fid]
+    approved = [{**f, "fact": facts.get(f.get("fact_id")), "rules": used_by(f.get("fact_id")) if f.get("fact_id") else []}
+                for f in _policy(amendments.load, pid)["extra_fields"]]
+    proposed = [{**g, "fact_description": facts.get(g["fact"]), "rules": used_by(g["fact"])}
+                for g in additional.proposals(d, pid)]
+    return {"approved": approved, "proposed": proposed, "entered": additional.entered(d)}
 
 
 @app.post("/api/cases/{case_id}/additional-fields")
 def add_additional_field(case_id: str, body: dict = Body(...)):
     """Collect a field from now on, in every case of this policy. Takes effect at the next run (re-run the case)."""
     pid = _call(cs.policy_id, case_id)
+    fact_id = body.get("fact_id") or None
+    if fact_id is not None and fact_id not in _policy(lib.spec, pid).fact_ids_needed():
+        raise HTTPException(400, "That value does not answer a fact the policy's rules use")
     return _policy(amendments.add_field, pid, str(body.get("label", "")), str(body.get("doc_type", "")),
-                   str(body.get("description", "")))
+                   str(body.get("description", "")), fact_id)
 
 
 @app.post("/api/cases/{case_id}/additional-fields/ignore")

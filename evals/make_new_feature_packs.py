@@ -81,8 +81,10 @@ def pack(name: str) -> Path:
 
 
 def main() -> None:
-    if OUT.exists():
-        shutil.rmtree(OUT)
+    for old in OUT.glob("*/") if OUT.exists() else []:  # rebuild the packs only; README.md in the folder is kept
+        if old.is_dir():
+            shutil.rmtree(old)
+    OUT.mkdir(exist_ok=True)
     # ---------------------------------------------------------------- additional FIELDS
     d = pack("A1-payslip-new-fields")
     patch_payslip_jul(d, ["Overtime pay: $400.00", "Tax code: 1257L", "Cost centre: CR-STORES-04"])
@@ -107,6 +109,23 @@ def main() -> None:
     patch(BASE / "payslip_sep.pdf", d / "payslip_sep.pdf", {0: ["Overtime pay: $250.00", "Tax code: 1257L"]})
     for m in ("jul", "aug", "sep"):
         patch(BASE / f"statement_{m}.pdf", d / f"statement_{m}.pdf", {0: ["Overdraft limit: $500.00"]}, y0=560)
+
+    # ---------------------------------------------------------------- values that answer a RULE FACT (A6-A8)
+    d = pack("A6-payslip-start-date-agrees")
+    patch_payslip_jul(d, ["Date joined: 12 Apr 2021"])
+    patch(BASE / "payslip_sep.pdf", d / "payslip_sep.pdf", {0: ["Date joined: 12 Apr 2021"]})
+
+    d = pack("A7-payslip-start-date-conflicts")
+    patch_payslip_jul(d, ["Date joined: 03 Feb 2025"])
+    patch(BASE / "payslip_sep.pdf", d / "payslip_sep.pdf", {0: ["Date joined: 03 Feb 2025"]})
+
+    d = pack("A8-payslip-employment-type")
+    patch_payslip_jul(d, ["Employment type: Permanent"])
+    patch(BASE / "payslip_sep.pdf", d / "payslip_sep.pdf", {0: ["Employment type: Permanent"]})
+
+    d = pack("A9-payslip-date-of-birth-model-may-decline")
+    patch_payslip_jul(d, ["Date of birth: 05 Nov 1992"])
+    patch(BASE / "payslip_sep.pdf", d / "payslip_sep.pdf", {0: ["Date of birth: 05 Nov 1992"]})
 
     # ---------------------------------------------------------------- additional DOCUMENTS
     d = pack("B1-tax-return-present")
@@ -135,7 +154,7 @@ def main() -> None:
 
     # PK-03 baseline for comparison: unchanged copy
     pack("Z0-baseline-unchanged-PK-03")
-    print(f"wrote {sum(1 for _ in OUT.iterdir())} packs to {OUT}/")
+    print(f"wrote {sum(1 for x in OUT.iterdir() if x.is_dir())} packs to {OUT}/")
 
 
 if __name__ == "__main__":

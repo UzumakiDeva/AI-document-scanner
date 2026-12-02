@@ -43,6 +43,8 @@ def build(spec, store, case_dir: Path) -> list[AdditionalField]:
     typed = entered(case_dir)
     out = []
     for x in spec.extra_fields:
+        if x.fact_id:  # feeds a policy fact: it appears in the rules' values, not here
+            continue
         found = [f for f in store.get(x.id)]
         for f in sorted(found, key=lambda f: (f.source.file, f.source.page)):
             out.append(AdditionalField(id=x.id, label=x.label, document_type=x.doc_type, status="present",
@@ -112,6 +114,7 @@ def proposals(case_dir: Path, policy_id: str) -> list[dict]:
     for p in _read(Path(case_dir) / "proposed.json", []):
         if p["key"] in skip:
             continue
-        g = groups.setdefault(p["key"], {"key": p["key"], "label": p["label"], "doc_type": p["doc_type"], "seen": []})
+        g = groups.setdefault(p["key"], {"key": p["key"], "label": p["label"], "doc_type": p["doc_type"],
+                                         "fact": p.get("fact"), "seen": []})
         g["seen"].append({"file": p["file"], "page": p["page"], "value": p["value"]})
     return sorted(groups.values(), key=lambda g: (g["doc_type"], g["label"].lower()))
