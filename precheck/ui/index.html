@@ -471,10 +471,14 @@ function additionalDocsCard(id, res, ad, busy, act, err){
   const name = h("input", {type: "text", maxlength: "60", placeholder: "e.g. Tax return", "aria-label": "Document kind", disabled: busy}),
     desc = h("input", {type: "text", maxlength: "300", placeholder: "What it is, so the review can recognise it", "aria-label": "Description", class: "grow", disabled: busy}),
     own = h("select", {"aria-label": "Whose document", style: "width:auto", disabled: busy}, h("option", {value: "applicant"}, "Applicant's own"), h("option", {value: "any"}, "Any person"));
+  const exp = h("input", {type: "checkbox", "aria-label": "Must not be expired", disabled: busy}),
+    age = h("input", {type: "number", min: "1", max: "120", placeholder: "months", "aria-label": "Maximum age in months", style: "width:90px", disabled: busy});
   parts.push(h("details", {style: "margin-top:10px"}, h("summary", {}, "Require another kind of document"),
     h("form", {class: "row top", style: "margin-top:8px", onsubmit: e => { e.preventDefault(); if (!name.value.trim()) return;
-      act(async () => { await post("/additional-documents", {name: name.value, description: desc.value, owner: own.value}); await rerun(); }, err); }},
-      name, desc, own, h("button", {type: "submit", disabled: busy}, "Require and re-run"))));
+      act(async () => { await post("/additional-documents", {name: name.value, description: desc.value, owner: own.value,
+        not_expired: exp.checked, max_age_months: age.value ? parseInt(age.value, 10) : null}); await rerun(); }, err); }},
+      name, desc, own, h("label", {class: "row top"}, exp, "Date must not be past"), h("label", {class: "row top"}, "Dated within", age, "months"),
+      h("button", {type: "submit", disabled: busy}, "Require and re-run"))));
   return h("div", {class: "card"}, h("h3", {style: "margin-top:0"}, "Additional documents"), parts.flat());
 }
 
