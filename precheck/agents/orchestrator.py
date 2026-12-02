@@ -19,6 +19,7 @@ from pathlib import Path
 from precheck.agents import export, extraction, form, ingest, policy, report, rules
 from precheck.agents.doc_review import review_pack
 from precheck.core.llm import BudgetExceeded, Ledger, complete_json, complete_json_vision
+from precheck.core import stage_outputs as so
 from precheck.core import usage
 from precheck.core.models import CaseResults, Summary
 from precheck.core.policy_spec import PolicySpec
@@ -89,14 +90,28 @@ def run_case(pack_dir: str | Path, policy_pdf: str | Path | None = None, *, case
             return {}
         return wrapped
 
+    mark = {"t": time.time(), "calls": 0, "in": 0, "out": 0, "w": 0}
+
+    def done(stage, summary):  # save this stage's output for the UI; never allowed to affect the case
+        try:
+            so.record(out / case_id, so.entry(stage, "done", summary, time.time() - mark["t"],
+                                              ledger.calls - mark["calls"], ledger.input_tokens - mark["in"],
+                                              ledger.output_tokens - mark["out"], st.d["warnings"][mark["w"]:]))
+        except Exception as e:
+            st.d["warnings"].append(f"stage output not saved ({stage}): {type(e).__name__}")
+        mark.update(t=time.time(), calls=ledger.calls, **{"in": ledger.input_tokens, "out": ledger.output_tokens},
+                    w=len(st.d["warnings"]))
+
     try:
         pack_dir = Path(pack_dir)
         st.stage("ingest")
         docs = ingest.ingest_pack(pack_dir)
         if not docs:
             raise CaseFailed("The pack contains no PDF files")
+        done("ingest", so.ingest(docs))
 
         st.stage("policy")
+        how = "saved policy"
         if spec is None:
             if policy_pdf is None:
                 raise CaseFailed("No policy supplied")
@@ -104,18 +119,24 @@ def run_case(pack_dir: str | Path, policy_pdf: str | Path | None = None, *, case
                 spec = policy.compile_policy(policy.policy_text(policy_pdf), ledger=ledger, client=policy_client)
             except policy.PolicyCompileError as e:
                 raise CaseFailed(f"The policy could not be read reliably: {e}")
+            how = "cache" if ledger.reused.get("policy") else "compiled"
+        done("policy", so.policy(spec, how))
 
         st.stage("doc_review")
         reviews = review_pack(docs, pack_dir, ledger, llm=guard(llm), vision=guard(vision))
+        done("doc_review", so.doc_review(reviews))
         st.stage("extraction")
         store = extraction.extract(spec, reviews, docs, pack_dir, ledger, llm=guard(llm), vision=guard(vision))
         if n["failed"] and not n["ok"]:
             raise CaseFailed("The language model could not be reached; nothing was reviewed. " + (
                 st.d["warnings"][0] if st.d["warnings"] else ""))
+        done("extraction", so.extraction(store))
         st.stage("form")
         form_, required = form.run(spec, reviews, store, docs)
+        done("form", so.form(form_, required))
         st.stage("rules")
         results = rules.run(spec, store)
+        done("rules", so.rules(results))
 
         case = CaseResults(case_id=case_id, policy_version=spec.policy_version,
                            summary=summarize([r.result for r in reviews], form_, required, results),
@@ -123,15 +144,24 @@ def run_case(pack_dir: str | Path, policy_pdf: str | Path | None = None, *, case
                            required_documents=required, policy_results=results)
         st.stage("export")
         export.write(case, out / case_id / "results.json")
+        done("export", so.export(case))
         st.stage("report")
         # rendered from the exported dict, so report and results.json always agree
         report.write(export.to_dict(case), out / case_id / "report.html", report.labels_from_spec(spec))
+        done("report", so.report())
         usage.append_case(out / case_id, st.d["started"], ledger.events, ledger.reused, ledger.saved, ledger.saved_unknown)
         st.d.update(state="completed", finished=time.time(), cost=_cost(ledger))
         st.stage("done")
         st.save()
         return case
     except Exception as e:
+        try:  # keep what finished, and show where it stopped
+            so.record(out / case_id, so.entry(st.d["stage"] or "ingest", "failed", None, time.time() - mark["t"],
+                                              ledger.calls - mark["calls"], ledger.input_tokens - mark["in"],
+                                              ledger.output_tokens - mark["out"], st.d["warnings"][mark["w"]:],
+                                              error=str(e)[:300]))
+        except Exception:
+            pass
         usage.append_case(out / case_id, st.d["started"], ledger.events, ledger.reused, ledger.saved, ledger.saved_unknown)
         st.d.update(state="failed", finished=time.time(), cost=_cost(ledger),
                     error=str(e) if isinstance(e, CaseFailed) else f"Unexpected error: {type(e).__name__}: {e}")

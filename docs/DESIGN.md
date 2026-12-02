@@ -160,3 +160,11 @@ step have no recorded usage beyond the totals already in a case's `status.json`.
 Reuse is visible too: when a reading is served from the cache the review records it as reused, and (for readings made
 after this feature) the tokens that reading originally cost, kept in a small file beside the cached reading. The page
 shows "saved about N tokens"; a reading cached earlier shows as reused with unknown original cost.
+
+## 12. Process outputs
+After each stage the orchestrator saves a short summary of what that stage produced to `stages.json` beside the case
+(files read, policy used, how each document was read, facts found with file and page, form and required documents,
+rule results with calculations, export, report), plus its time, model calls and tokens. `GET /api/cases/{id}/stages`
+serves it and the case page shows it as "Process outputs", live while a review runs and partial after a failure.
+Summaries hold only values and sources already shown in the results (no raw model text, no full document text), lists
+are capped, a failure to save never affects the case, and a re-run clears the file.

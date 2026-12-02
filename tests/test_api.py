@@ -227,6 +227,39 @@ def test_view_file_inline_and_path_safe(client):
 
 def test_ui_has_every_screen_and_escapes_text():
     html = (ROOT / "precheck/ui/index.html").read_text()
-    for marker in ("casesView", "newCaseView", "policiesView", "policyView", "caseView", "openDoc", "Re-run review", "Needs your attention"):
+    for marker in ("casesView", "newCaseView", "policiesView", "policyView", "caseView", "openDoc", "Re-run review", "Needs your attention", "Process outputs"):
         assert marker in html
     assert ".innerHTML" not in html and "insertAdjacentHTML" not in html  # text is inserted via textContent only
+
+
+def test_reset_removes_everything_after_confirmation(client):
+    cid = new_case(client)
+    wait(client, cid)
+    Path(".cache/docs").mkdir(parents=True, exist_ok=True)
+    Path(".cache/docs/x.json").write_text("{}")
+    assert client.post("/api/reset", json={}).status_code == 400
+    assert client.get(f"/api/cases/{cid}").status_code == 200  # nothing removed without the confirmation
+    cs._running.add("c-deadbeef")
+    assert client.post("/api/reset", json={"confirm": "RESET"}).status_code == 409
+    cs._running.discard("c-deadbeef")
+    r = client.post("/api/reset", json={"confirm": "RESET"}).json()
+    assert r["cases"] == 1 and r["policies"] == 1
+    assert client.get("/api/cases").json() == [] and client.get("/api/policies").json() == []
+    assert not Path(".cache").exists()
+    assert client.get("/api/usage").json()["total"]["calls"] == 0
+
+
+def test_stage_outputs_endpoint_and_rerun_clears_them(client):
+    cid = new_case(client)
+    wait(client, cid)
+    d = client.get(f"/api/cases/{cid}/stages").json()
+    assert [s["stage"] for s in d["stages"]] == ["ingest", "policy", "doc_review", "extraction", "form", "rules", "export", "report"]
+    assert all(s["status"] == "done" for s in d["stages"])
+    by = {s["stage"]: s["summary"] for s in d["stages"]}
+    assert by["policy"]["how"] == "saved policy" and len(by["ingest"]["files"]) == 8
+    assert client.get("/api/cases/c-00000000/stages").status_code == 404
+    cs.case_dir(cid).joinpath("stages.json").write_text('{"stages": [{"stage": "x"}]}')
+    appmod.app.state.runner = dead
+    client.post(f"/api/cases/{cid}/rerun")
+    wait(client, cid)
+    assert "x" not in [s["stage"] for s in client.get(f"/api/cases/{cid}/stages").json()["stages"]]

@@ -36,3 +36,4 @@ Known gap: practice kit has PK-01..07 only (PK-08 absent).
 | 18 | UI: case detail, source links, documents panel | DONE |
 | 19 | Tests, migration, browser check, docs | DONE |
 | 20 | Token usage per policy and per case (tokens only; last run + lifetime; removed with the item) | DONE |
+| 21 | Process outputs: per-stage summaries (stages.json), /stages endpoint, case page panel | DONE |

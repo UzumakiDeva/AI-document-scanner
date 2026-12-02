@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Precheck</title>
 <style>
-:root{--bg:#fff;--fg:#1a1a1a;--mut:#555;--line:#d8d8d8;--card:#f6f7f9;--acc:#1f4fd8;--ok:#14602a;--bad:#8a1313;--warn:#7a5200}
-@media (prefers-color-scheme:dark){:root{--bg:#15171a;--fg:#ececec;--mut:#a5a5a5;--line:#3a3d42;--card:#1f2226;--acc:#7da2ff;--ok:#7fd69a;--bad:#ff9a9a;--warn:#f2c76b}}
+:root{color-scheme:light;--bg:#fff;--fg:#1a1a1a;--mut:#555;--line:#d8d8d8;--card:#f6f7f9;--acc:#1f4fd8;--acc2:#183fb0;--ok:#14602a;--bad:#8a1313;--warn:#7a5200}
+
 *{box-sizing:border-box}body{margin:0;font:16px/1.5 system-ui,sans-serif;background:var(--bg);color:var(--fg)}
 header{padding:12px 16px;border-bottom:1px solid var(--line);display:flex;gap:18px;align-items:center;flex-wrap:wrap}
 header h1{margin:0;font-size:20px}header nav{display:flex;gap:6px}
@@ -18,10 +18,14 @@ h2{margin:0 0 12px;font-size:22px}h3{margin:18px 0 6px;font-size:17px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:12px}
 label{display:block;font-weight:600;margin:14px 0 4px}small,.mut{color:var(--mut)}
 input[type=text],input[type=search],select{font:inherit;width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg)}
-button,.btn{font:inherit;padding:9px 16px;border-radius:8px;border:1px solid var(--acc);background:var(--acc);color:#fff;cursor:pointer;text-decoration:none;display:inline-block}
-@media (prefers-color-scheme:dark){button,.btn{color:#0b1020}}
-button.sec,.btn.sec{background:transparent;color:var(--acc)}button.danger{background:transparent;border-color:var(--bad);color:var(--bad)}
-button:disabled{opacity:.5;cursor:default}
+button,.btn{font:inherit;font-weight:600;font-size:15px;padding:9px 18px;border-radius:10px;border:1px solid var(--acc);background:var(--acc);color:#fff;cursor:pointer;text-decoration:none;display:inline-block;box-shadow:0 1px 2px rgba(31,79,216,.25);transition:background .15s,box-shadow .15s,transform .05s,border-color .15s}
+button:hover:not(:disabled),.btn:hover{background:var(--acc2);border-color:var(--acc2);box-shadow:0 2px 6px rgba(31,79,216,.3)}
+button:active:not(:disabled){transform:translateY(1px);box-shadow:none}
+button:focus-visible,.btn:focus-visible{outline:3px solid rgba(31,79,216,.35);outline-offset:2px}
+
+button.sec,.btn.sec{background:#fff;color:var(--acc);border-color:#b9c6ee;box-shadow:none}button.sec:hover:not(:disabled),.btn.sec:hover{background:#eef2fd;border-color:var(--acc);box-shadow:none}
+button.danger{background:#fff;border-color:#e3b3b3;color:var(--bad);box-shadow:none}button.danger:hover:not(:disabled){background:#fdeeee;border-color:var(--bad);box-shadow:none}
+button:disabled{opacity:.5;cursor:not-allowed;box-shadow:none}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}.row.top{margin-top:0}
 .grow{flex:1;min-width:180px}.spread{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center}
 .err{border:1px solid var(--bad);color:var(--bad);border-radius:8px;padding:10px;margin-top:12px}
@@ -29,8 +33,8 @@ button:disabled{opacity:.5;cursor:default}
 .badge.ok{color:var(--ok);border-color:var(--ok)}.badge.bad{color:var(--bad);border-color:var(--bad)}.badge.warn{color:var(--warn);border-color:var(--warn)}
 .item{display:block;color:inherit;text-decoration:none}.item:hover,.item:focus-visible{border-color:var(--acc)}
 .item .title{font-weight:600;font-size:17px}.item .meta{display:flex;gap:6px 14px;flex-wrap:wrap;color:var(--mut);font-size:14px;margin-top:4px}
-.chips{display:flex;gap:6px;flex-wrap:wrap}.chip{padding:5px 12px;border:1px solid var(--line);border-radius:99px;background:transparent;color:var(--fg);font-size:14px}
-.chip.on{background:var(--acc);border-color:var(--acc);color:#fff}@media (prefers-color-scheme:dark){.chip.on{color:#0b1020}}
+.chips{display:flex;gap:6px;flex-wrap:wrap}.chip{box-shadow:none;font-weight:500;padding:5px 12px;border:1px solid var(--line);border-radius:99px;background:transparent;color:var(--fg);font-size:14px}
+.chip:hover:not(:disabled){background:#eef2fd;border-color:var(--acc);box-shadow:none;color:var(--fg)}.chip.on,.chip.on:hover:not(:disabled){background:var(--acc);border-color:var(--acc);color:#fff}
 .drop{border:2px dashed var(--line);border-radius:10px;padding:22px;text-align:center;background:var(--bg);color:var(--mut)}
 .drop.over{border-color:var(--acc);color:var(--fg)}
 ul.files{list-style:none;padding:0;margin:10px 0 0}ul.files li{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-top:1px solid var(--line);align-items:center}
@@ -279,7 +283,23 @@ async function usageView(){
     h("h3", {}, "Policies (" + o.policies.length + ")"),
     o.policies.length ? h("div", {class: "card"}, h("table", {}, h("thead", {}, h("tr", {}, head)), h("tbody", {}, o.policies.map(p => rowOf(polName(p), p.status === "draft" ? "Draft" : "", p.usage, "#/policy/" + p.id))))) : h("div", {class: "card empty"}, "No policies."),
     h("h3", {}, "Cases (" + o.cases.length + ")"),
-    o.cases.length ? h("div", {class: "card"}, h("table", {}, h("thead", {}, h("tr", {}, head)), h("tbody", {}, o.cases.map(c => rowOf(c.name, "All reviews", c.usage, "#/case/" + c.id))))) : h("div", {class: "card empty"}, "No cases."));
+    o.cases.length ? h("div", {class: "card"}, h("table", {}, h("thead", {}, h("tr", {}, head)), h("tbody", {}, o.cases.map(c => rowOf(c.name, "All reviews", c.usage, "#/case/" + c.id))))) : h("div", {class: "card empty"}, "No cases."),
+    h("h3", {}, "Reset"), resetCard());
+}
+
+function resetCard(){
+  const cache = h("input", {type: "checkbox", id: "rc", checked: true}), box = h("input", {type: "text", placeholder: "Type RESET", "aria-label": "Type RESET to confirm", autocomplete: "off"});
+  const err = h("div"), go = h("button", {class: "danger", disabled: true}, "Remove all data");
+  box.oninput = () => { go.disabled = box.value.trim() !== "RESET"; };
+  go.onclick = async () => {
+    go.disabled = true; setErr(err);
+    try { await api("/api/reset", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({confirm: "RESET", clear_cache: cache.checked})}); location.hash = "#/"; route(); }
+    catch (x) { setErr(err, x.message); go.disabled = false; }
+  };
+  return h("div", {class: "card"}, h("h3", {style: "margin-top:0"}, "Start from new"),
+    h("p", {class: "mut"}, "Permanently removes every case, saved policy and token record. This cannot be undone."),
+    h("label", {style: "font-weight:400;display:flex;gap:8px;align-items:center"}, cache, "Also forget saved readings (the next review will use the model again)"),
+    h("div", {class: "row"}, box, go), err);
 }
 
 /* ---- Case detail ---- */
@@ -312,6 +332,77 @@ function srcLink(caseId, s){
   return h("a", {href: "#", class: "src", onclick: e => { e.preventDefault(); openDoc(caseId, s.file, s.page); }}, s.file + ", page " + s.page);
 }
 
+/* ---- Process outputs: what each finished stage produced ---- */
+const METHOD = {text: "Read directly (no model)", llm_text: "Model, text", vision: "Model, image"};
+const OWNER = {applicant: "Applicant", someone_else: "Someone else", unknown: "Unknown"};
+const FSTAT = {present: ["Present", "ok"], missing: ["Missing", "bad"], unreadable: ["Unreadable", "warn"]};
+const HOW = {"saved policy": "Saved policy used, nothing to read", cache: "Earlier reading of this policy reused, no tokens spent",
+  compiled: "Policy read by the model for the first time"};
+const OPEN_STAGES = new Set();   // stage panels the user opened, kept open when the page refreshes
+const td = (...k) => h("td", {}, ...k);
+const val = v => v == null || v === "" ? "–" : String(v);
+function tbl(head, rows){
+  return rows.length ? h("table", {}, h("thead", {}, h("tr", {}, head.map(x => h("th", {}, x)))), h("tbody", {}, rows)) : h("p", {class: "mut"}, "Nothing to show.");
+}
+const moreNote = n => n ? h("p", {class: "mut"}, "… and " + plural(n, "more item") + " not shown") : null;
+
+function stageBody(id, k, s){
+  const d = s.summary || {};
+  if (k === "ingest") return [tbl(["File", "Pages", "Scanned pages", "Status"], (d.files || []).map(f => h("tr", {},
+    td(f.file), td(f.pages), td(f.scan_pages), td(!f.readable ? badge(["Unreadable", "bad"]) : f.pages_missing ? badge(["Pages missing", "warn"]) : badge(["Read", "ok"]),
+      f.gap_reason ? h("div", {class: "mut"}, f.gap_reason) : null)))), moreNote(d.not_shown)];
+  if (k === "policy"){
+    const c = d.counts || {};
+    return [h("p", {}, HOW[d.how] || d.how), h("p", {}, "Policy " + val(d.policy_version) + (d.effective ? ", effective " + d.effective : "") + ": " +
+      plural(c.form_fields || 0, "form field") + ", " + plural(c.required_documents || 0, "required document") + ", " + plural(c.rules || 0, "rule") +
+      ", " + plural(c.facts || 0, "fact") + " to extract."),
+      (d.unsupported_rules || []).length ? h("p", {}, "Rules the system cannot check automatically (they go to review): ", d.unsupported_rules.join(", ")) : null];
+  }
+  if (k === "doc_review") return [tbl(["File", "Type", "Belongs to", "Relevant", "Date or period", "Legible", "How it was read"], (d.documents || []).map(x => h("tr", {},
+    td(x.file, x.duplicate_of ? h("div", {class: "mut"}, "Duplicate of " + x.duplicate_of) : null, x.complete === "pages_missing" ? h("div", {class: "mut"}, "Pages missing") : null),
+    td(DOC_TYPES[x.type] || x.type), td(OWNER[x.belongs_to] || x.belongs_to), td(nice(x.relevant)), td(val(x.date_or_period)), td(nice(x.legible)), td(METHOD[x.method] || x.method)))),
+    moreNote(d.not_shown)];
+  if (k === "extraction") return [
+    h("p", {}, plural(d.fact_count || 0, "value") + " found." + ((d.read_by_model || []).length ? " Read by the model: " + d.read_by_model.join(", ") + "." : " No file needed the model.")),
+    tbl(["Value", "Found", "Source"], (d.facts || []).map(f => h("tr", {}, td(nice(f.name), f.period ? h("span", {class: "mut"}, " (" + f.period + ")") : null), td(val(f.value),
+      f.confidence < 1 ? h("span", {}, " ", badge(["Lower confidence", "warn"])) : null), td(srcLink(id, {file: f.file, page: f.page}))))), moreNote(d.not_shown),
+    (d.form_fields || []).length ? h("details", {}, h("summary", {}, "Form fields read from the application form"),
+      tbl(["Field", "Status", "Value"], d.form_fields.map(f => h("tr", {}, td(h("span", {class: "code"}, f.id)), td(badge(FSTAT[f.status] || [f.status, ""])), td(val(f.value)))))) : null];
+  if (k === "form") return [h("p", {}, d.form_file ? "Application form: " + d.form_file + (d.form_complete ? " (complete)" : " (not complete)") : "No application form found."),
+    tbl(["Field", "Status", "Value"], (d.fields || []).map(f => h("tr", {}, td(h("span", {class: "code"}, f.id)), td(badge(FSTAT[f.status] || [f.status, ""])), td(val(f.value))))),
+    h("h4", {}, "Required documents"),
+    tbl(["Document", "Status", "Provided by"], (d.required_documents || []).map(r => h("tr", {}, td(h("span", {class: "code"}, r.id)), td(badge(REQ[r.status] || [r.status, ""]),
+      r.reason ? h("div", {class: "mut"}, r.reason) : null), td(r.satisfied_by.length ? r.satisfied_by.join(", ") : "–"))))];
+  if (k === "rules") return [tbl(["Rule", "Result", "Why"], (d.rules || []).map(r => h("tr", {}, td(h("span", {class: "code"}, r.rule_id)), td(badge(RESULT[r.result] || [r.result, ""])),
+    td(val(r.reason), r.calculation ? h("div", {class: "code", style: "white-space:normal"}, r.calculation) : null,
+      (r.values || []).length ? h("ul", {class: "vals"}, r.values.map(v => h("li", {}, nice(v.name) + ": " + val(v.value) + " · ", srcLink(id, v)))) : null)))), moreNote(d.not_shown)];
+  if (k === "export"){ const m = d.summary || {};
+    return [h("p", {}, "Results file checked against the result schema and saved."),
+      h("p", {class: "mut"}, plural(m.documents || 0, "document") + ", " + plural(m.rules_not_satisfied || 0, "rule") + " not met, " + plural(m.rules_needs_review || 0, "rule") + " to check, " +
+        plural(m.required_documents_not_met || 0, "required document") + " not met.")]; }
+  if (k === "report") return [h("p", {}, "The printable report was written from the saved results. ",
+    h("a", {href: "/api/cases/" + encodeURIComponent(id) + "/report", target: "_blank", rel: "noopener"}, "Open it"))];
+  return [];
+}
+
+function outputsCard(id, stages, st, busy){
+  const by = {}; (stages || []).forEach(s => by[s.stage] = s);
+  if (!Object.keys(by).length && !busy) return null;
+  const rows = STEPS.map(([k, label]) => {
+    const s = by[k];
+    if (!s) return h("div", {class: "mut", style: "padding:6px 0"}, (busy && st.stage === k ? "… " : "○ ") + label + (busy && st.stage === k ? " (working)" : ""));
+    const key = id + ":" + k, bad = s.status === "failed";
+    const meta = s.seconds + " s" + (s.model_calls ? " · " + plural(s.model_calls, "model call") + ", " + num(s.tokens_in) + " in / " + num(s.tokens_out) + " out" : " · no model call");
+    return h("details", {open: OPEN_STAGES.has(key), ontoggle: e => { e.target.open ? OPEN_STAGES.add(key) : OPEN_STAGES.delete(key); }},
+      h("summary", {}, (bad ? "✗ " : "✓ ") + label, h("span", {class: "mut"}, "  " + meta)),
+      bad ? errBox(s.error || "This step stopped.") : null,
+      (s.warnings || []).length ? h("ul", {class: "vals"}, s.warnings.map(w => h("li", {}, w))) : null,
+      ...stageBody(id, k, s));
+  });
+  return h("div", {class: "card"}, h("h3", {style: "margin-top:0"}, "Process outputs"),
+    h("p", {class: "mut", style: "margin-top:0"}, "What each step produced, in order. Open a step to see its output."), ...rows);
+}
+
 async function caseView(id){
   closeViewer();
   const box = h("div"); let pols = null;
@@ -323,9 +414,10 @@ async function caseView(id){
     const busy = c.state === "processing";
     const done = c.state === "completed";
     pols = pols || await api("/api/policies?status=published");
-    const [docs, res, pol] = await Promise.all([api("/api/cases/" + enc + "/documents"),
+    const [docs, res, pol, stg] = await Promise.all([api("/api/cases/" + enc + "/documents"),
       done ? api("/api/cases/" + enc + "/results") : null,
-      api("/api/policies/" + encodeURIComponent(c.policy.id)).catch(() => null)]);
+      api("/api/policies/" + encodeURIComponent(c.policy.id)).catch(() => null),
+      api("/api/cases/" + enc + "/stages").catch(() => ({stages: []}))]);
 
     /* header + handling */
     const nameBox = h("div", {class: "spread"});
@@ -369,6 +461,8 @@ async function caseView(id){
       nodes.push(h("div", {class: "card"}, h("h3", {style: "margin-top:0"}, "Reviewing…"), h("ol", {class: "steps"}, STEPS.map(([k, t]) =>
         h("li", {class: dn.has(k) ? "done" : st.stage === k ? "now" : ""}, (dn.has(k) ? "✓ " : st.stage === k ? "… " : "○ ") + t)))));
     } else if (c.state === "failed") nodes.push(errBox(c.error || "The review could not be completed. You can retry it."));
+
+    nodes.push(outputsCard(id, stg.stages, st, busy));
 
     /* findings */
     if (res){

@@ -103,6 +103,14 @@ def view_file(case_id: str, filename: str):
                                  "Content-Security-Policy": "default-src 'none'; frame-ancestors 'self'"})
 
 
+@app.post("/api/reset")
+def reset(body: dict = Body(...)):
+    """Delete all cases, policies and (optionally) saved readings. Needs {"confirm": "RESET"}."""
+    if body.get("confirm") != "RESET":
+        raise HTTPException(400, 'Send {"confirm": "RESET"} to remove all data')
+    return _call(cs.reset_all, bool(body.get("clear_cache", True)))
+
+
 @app.get("/api/usage")
 def usage_overview():
     """Tokens by policy and by case, plus totals split by model and stage. Computed from each item's own
@@ -135,6 +143,13 @@ def _file(case_id: str, name: str) -> Path:
     if not p.exists():
         raise HTTPException(404, "Not available yet")
     return p
+
+
+@app.get("/api/cases/{case_id}/stages")
+def stages(case_id: str):
+    """What each finished stage produced; empty until the first stage ends."""
+    p = _call(cs.case_dir, case_id) / "stages.json"
+    return FileResponse(p, media_type="application/json") if p.exists() else {"stages": []}
 
 
 @app.get("/api/cases/{case_id}/results")

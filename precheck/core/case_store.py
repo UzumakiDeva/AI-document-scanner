@@ -23,7 +23,7 @@ ROOT = Path("out/cases")
 MAX_FILE = 25 * 1024 * 1024
 MAX_FILES = 40
 ID_RE = re.compile(r"^c-[0-9a-f]{8}$")
-RUN_FILES = ("status.json", "results.json", "report.html")
+RUN_FILES = ("status.json", "results.json", "report.html", "stages.json")
 
 _running: set[str] = set()
 _lock = threading.Lock()
@@ -312,3 +312,16 @@ def file_path(case_id: str, filename: str) -> Path:
     if Path(filename).name != filename or p.suffix.lower() != ".pdf" or not p.is_file():
         raise CaseError("Unknown file", 404)
     return p
+
+
+def reset_all(clear_cache: bool = True) -> dict:
+    """Remove every case and saved policy (and, optionally, the saved readings) so the app starts empty.
+    Permanent. Refused while any case is being processed."""
+    with _lock:
+        if _running:
+            raise CaseError("A case is being processed; wait until it finishes", 409)
+        removed = {"cases": len(list(ROOT.glob("c-*"))), "policies": len(list(lib.ROOT.glob("pl-*")))}
+        targets = [ROOT, lib.ROOT, ROOT.parent / "uploads"] + ([Path(".cache")] if clear_cache else [])
+        for t in targets:
+            shutil.rmtree(t, ignore_errors=True)
+    return {**removed, "cache_cleared": clear_cache}

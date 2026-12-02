@@ -77,3 +77,20 @@ def test_empty_pack_fails(tmp_path):
     with pytest.raises(CaseFailed, match="no PDF"):
         run_case(tmp_path / "empty", spec=SPEC, case_id="t5")
     assert read_status("t5")["state"] == "failed"
+
+
+def test_stage_outputs_saved_for_every_stage(in_tmp):
+    run_case(PACK / "PK-03", spec=SPEC, case_id="t2", vision=scan, llm=boom)
+    d = json.load(open("out/cases/t2/stages.json"))["stages"]
+    assert [s["stage"] for s in d] == ["ingest", "policy", "doc_review", "extraction", "form", "rules", "export", "report"]
+    by = {s["stage"]: s for s in d}
+    assert by["policy"]["summary"]["how"] == "saved policy" and by["rules"]["summary"]["rules"]
+    assert all({"seconds", "model_calls", "tokens_in", "tokens_out", "warnings"} <= set(s) for s in d)
+    assert "raw" not in json.dumps(d).lower()  # summaries hold values and sources, never raw model text
+
+
+def test_failed_run_keeps_finished_stages_and_marks_the_failed_one(in_tmp):
+    with pytest.raises(CaseFailed):
+        run_case(PACK / "PK-03", spec=SPEC, case_id="t3", vision=boom, llm=boom)
+    d = json.load(open("out/cases/t3/stages.json"))["stages"]
+    assert [s["status"] for s in d][:2] == ["done", "done"] and d[-1]["status"] == "failed" and d[-1]["error"]
