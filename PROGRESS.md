@@ -37,3 +37,12 @@ Known gap: practice kit has PK-01..07 only (PK-08 absent).
 | 19 | Tests, migration, browser check, docs | DONE |
 | 20 | Token usage per policy and per case (tokens only; last run + lifetime; removed with the item) | DONE |
 | 21 | Process outputs: per-stage summaries (stages.json), /stages endpoint, case page panel | DONE |
+
+## Phase 3: LangGraph, LangSmith, evals (see docs/PLAN_V3.md)
+
+| # | Step | Status |
+|---|------|--------|
+| 22 | LangSmith tracing with default-deny masking | DONE |
+| 23 | LangGraph engine, per-case checkpoints, resume after failure (legacy engine kept behind a flag) | DONE |
+| 24 | Parallel document review and extraction; thread-safe ledger; atomic caches | DONE |
+| 25 | LangSmith dataset + experiment runner with accuracy and cost feedback | DONE (dataset uploaded; first live experiment not yet run) |
