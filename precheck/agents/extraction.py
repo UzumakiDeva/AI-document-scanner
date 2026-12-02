@@ -10,6 +10,7 @@ Only the applicant's own, non-duplicate documents are read; nothing is estimated
 cannot be found is simply absent, and the rules engine turns absence into needs_review.
 """
 import json
+from precheck.core import atomic
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -220,7 +221,7 @@ def _llm_extract(doc, rev, want: list, spec, pdf_path, ledger, llm, vision, incl
         raw = llm(agent="extraction", model=MODEL_FAST, system=SYSTEM, ledger=ledger,
                   user=user + "\nDOCUMENT TEXT:\n" + doc.text[:8000])
     kp.parent.mkdir(parents=True, exist_ok=True)
-    kp.write_text(json.dumps(raw))
+    atomic.write(kp, json.dumps(raw))
     usage.write_sidecar(cost, ledger.events[n0:])
     return raw
 

@@ -5,6 +5,7 @@ can show the last run and the lifetime total (re-runs add to it). A policy keeps
 (the one-time cost of reading it). Usage lives inside the item's folder, so deleting the item deletes its usage.
 """
 import json
+from precheck.core import atomic
 import time
 from pathlib import Path
 
@@ -34,7 +35,7 @@ def cost_of(events: list[dict]) -> dict:
 def write_sidecar(path: Path, events: list[dict]) -> None:
     """Remember what producing a cached reading cost (nothing is written if no call was recorded)."""
     if events:
-        path.write_text(json.dumps(cost_of(events)))
+        atomic.write(path, json.dumps(cost_of(events)))
 
 
 def read_sidecar(path: Path) -> dict | None:

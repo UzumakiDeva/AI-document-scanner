@@ -7,6 +7,8 @@ import json
 import os
 from dataclasses import dataclass, field
 
+from precheck.core import tracing
+
 MODEL_FAST = os.getenv("PRECHECK_MODEL_FAST", "claude-haiku-5-5")
 MODEL_STRONG = os.getenv("PRECHECK_MODEL_STRONG", "claude-sonnet-5-5")
 
@@ -47,6 +49,7 @@ class Ledger:
         g = lambda k: getattr(usage, k, 0) or 0
         i, o, c, cc = g("input_tokens"), g("output_tokens"), g("cache_read_input_tokens"), g("cache_creation_input_tokens")
         self.input_tokens += i; self.output_tokens += o; self.cached_input_tokens += c
+        tracing.record_usage(agent, model, i, o)
         a = self.by_agent.setdefault(agent, {"calls": 0, "in": 0, "out": 0})
         a["calls"] += 1; a["in"] += i; a["out"] += o
         self.events.append({"agent": agent, "model": model or "unknown", "in": i, "out": o,
@@ -96,6 +99,8 @@ def _sdk_call(model: str, system: str, user: str, ledger: "Ledger", agent: str) 
     return out
 
 
+@tracing.traceable(run_type="llm", name="complete_json", process_inputs=tracing.mask_llm_inputs,
+                   process_outputs=tracing.mask_llm_outputs)
 def complete_json(*, agent: str, model: str, system: str, user: str, ledger: Ledger,
                   client=None, max_tokens: int = 8000) -> dict:
     """One JSON completion through the configured backend.
@@ -118,6 +123,8 @@ def complete_json(*, agent: str, model: str, system: str, user: str, ledger: Led
     return _parse_json("".join(b.text for b in msg.content if b.type == "text"))
 
 
+@tracing.traceable(run_type="llm", name="complete_json_vision", process_inputs=tracing.mask_llm_inputs,
+                   process_outputs=tracing.mask_llm_outputs)
 def complete_json_vision(*, agent: str, model: str, system: str, user: str, image_paths: list[str],
                          ledger: Ledger) -> dict:
     """Vision call via the Agent SDK: the model may only Read the given image files."""

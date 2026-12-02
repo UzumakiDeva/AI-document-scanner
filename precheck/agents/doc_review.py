@@ -9,6 +9,7 @@ LLM answers are validated (enum/date formats); anything invalid degrades to `und
 Judgement fields (belongs_to, relevant, complete, duplicate_of) are deterministic code.
 """
 import json
+from precheck.core import atomic
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -124,7 +125,7 @@ def _scan_image(doc: IngestedDoc, pdf_path: Path) -> str:
     IMG_DIR.mkdir(parents=True, exist_ok=True)
     img = IMG_DIR / f"{doc.sha256[:16]}_p1.png"
     if not img.exists():
-        img.write_bytes(render_page_png(pdf_path, 1))
+        atomic.write(img, render_page_png(pdf_path, 1))
     return str(img)
 
 
@@ -139,7 +140,7 @@ def _cost_path(key: str) -> Path:
 
 def _cache_put(key: str, d: dict):
     Path(".cache/docs").mkdir(parents=True, exist_ok=True)
-    (Path(".cache/docs") / f"{key}.json").write_text(json.dumps(d))
+    atomic.write(Path(".cache/docs") / f"{key}.json", json.dumps(d))
 
 
 def read_document(doc: IngestedDoc, pdf_path: Path, ledger: Ledger, llm=complete_json,

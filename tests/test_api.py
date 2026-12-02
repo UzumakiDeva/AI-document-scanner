@@ -23,7 +23,7 @@ def scan(**kw):
 
 
 def good_runner(pack, *, case_id, spec, out):
-    return orchestrator.run_case(pack, None, case_id=case_id, spec=spec, out=out, vision=scan)
+    return orchestrator.run_case(pack, None, case_id=case_id, spec=spec, out=out, vision=scan, llm=lambda **k: {})
 
 
 def dead(**k):

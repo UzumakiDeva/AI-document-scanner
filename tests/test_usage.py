@@ -36,7 +36,7 @@ def scan_runner(pack, *, case_id, spec, out):
         kw["ledger"].add(kw["agent"], U(8, 200, 3000), kw["model"])
         return {"type": "photo_id", "person_name": "Owen Hartley", "date_or_period": "2033-01-19",
                 "issuer": "National Identity Registry", "legible": "yes", "extra": {"date_of_birth": "1990-01-01"}}
-    return orchestrator.run_case(pack, None, case_id=case_id, spec=spec, out=out, vision=vision)
+    return orchestrator.run_case(pack, None, case_id=case_id, spec=spec, out=out, vision=vision, llm=lambda **k: {})
 
 
 @pytest.fixture

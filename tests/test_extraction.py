@@ -60,7 +60,7 @@ def test_new_policy_fact_goes_to_one_llm_call_per_file(monkeypatch, tmp_path):
     monkeypatch.setattr(D, "_cache_get", lambda k: None)
     monkeypatch.setattr(D, "_cache_put", lambda k, d: None)
     monkeypatch.setattr("precheck.agents.extraction.Path.exists", lambda self: False)
-    monkeypatch.setattr("precheck.agents.extraction.Path.write_text", lambda self, t: None)
+    monkeypatch.setattr("precheck.core.atomic.write", lambda path, data: None)  # no cache files written
     docs = ingest_pack(PACK / "PK-01")
     scan = lambda **kw: {"type": "photo_id", "person_name": "Daniel Mercer", "date_or_period": "2031-02-10",
                          "issuer": "X", "legible": "yes", "extra": {"date_of_birth": "1989-03-14"}}

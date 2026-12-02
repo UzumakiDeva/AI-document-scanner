@@ -150,7 +150,36 @@ def _one(rd: RequiredDoc, spec, reviews, store, form, by_file, sub, months) -> R
         if dt < dates.add_months(sub, -rd.max_age_months):
             return R("out_of_date", [f], f"Dated {dt}, more than {rd.max_age_months} months before submission")
     d = _defect(r)
-    return R("incomplete", [f], f"Document {d}") if d else R("present", [f])
+    if not d:
+        return R("present", [f])
+    return R("incomplete", [f], _defect_reason(rd, r, cands, reviews, sub, dt))
+
+
+def _defect_reason(rd, r, cands, reviews, sub, dt) -> str:
+    """Say which file was assessed, what is wrong, what that means for the check, and what else is in the pack."""
+    f, d = r.result.file, _defect(r)
+    msg = f"{f} is {d}" if d.endswith("legible") else f"{f} has {d}"
+    if rd.not_expired and dt:
+        msg += f"; its expiry date was read as {dt}, which cannot be relied on" if r.result.legible != "yes" \
+            else f"; its expiry date is {dt}"
+    others = [c for c in cands if c.result.file != f]
+    if len(cands) > 1:
+        msg += f". It was assessed because it has the latest {'expiry' if rd.not_expired else 'date'} of {len(cands)} {rd.name} files"
+        bits = []
+        for c in others:
+            cd = dates.parse_date(c.result.date_or_period)
+            tag = []
+            if c.result.legible == "yes" and c.result.complete != "pages_missing":
+                tag.append("clear")
+            if cd and rd.not_expired:
+                tag.append(f"expiry {cd}" + (" – before the submission date" if sub and cd < sub else ""))
+            bits.append(f"{c.result.file} ({', '.join(tag) or _defect(c)})")
+        msg += ": also in the pack " + "; ".join(bits)
+    dups = [c.result.file for c in reviews
+            if c.result.type == rd.doc_type and c.result.duplicate_of == f]
+    if dups:
+        msg += f". {', '.join(dups)} is a duplicate of it and was not assessed separately"
+    return msg + ". Please upload a clear, complete copy" + (" of the current ID" if rd.not_expired else "") + "."
 
 
 def run(spec, reviews, store, docs):

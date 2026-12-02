@@ -10,6 +10,7 @@ The v1 golden spec is the few-shot example and the test oracle.
 """
 import hashlib
 import json
+from precheck.core import atomic
 from pathlib import Path
 
 import pymupdf
@@ -79,7 +80,7 @@ def compile_policy(text: str, *, ledger: Ledger | None = None, client=None,
             problem = f"ids missing {sorted(want_ids - got)}, invented {sorted(got - want_ids)}"
             continue
         cache_dir.mkdir(parents=True, exist_ok=True)
-        cached.write_text(spec.model_dump_json(indent=1))
+        atomic.write(cached, spec.model_dump_json(indent=1))
         usage.write_sidecar(cache_dir / f"{h}.usage.json", ledger.events[n0:])
         return spec
     raise PolicyCompileError(f"policy could not be compiled reliably: {problem}")
