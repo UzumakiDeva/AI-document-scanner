@@ -10,6 +10,7 @@ Only the applicant's own, non-duplicate documents are read; nothing is estimated
 cannot be found is simply absent, and the rules engine turns absence into needs_review.
 """
 import json
+import os
 from precheck.core import atomic
 from precheck.core.parallel import pmap
 import re
@@ -20,7 +21,10 @@ from precheck.agents.doc_review import DocReview, _scan_image, norm
 from precheck.agents.ingest import IngestedDoc
 from precheck.core import dates, usage
 from precheck.core.llm import MODEL_FAST, MODEL_STRONG, Ledger, complete_json, complete_json_vision
+from precheck.core.amendments import SENSITIVE
+from precheck.core.amendments import key as amendments_key
 from precheck.core.models import Fact, Source
+from precheck.core.policy_spec import Fact as Fact_
 from precheck.core.policy_spec import PolicySpec
 
 # ------------------------------------------------------------------ form layout (Harbourline PL-APP-01)
@@ -47,6 +51,7 @@ class FactStore:
     facts: list[Fact] = field(default_factory=list)
     form: dict[str, RawField] = field(default_factory=dict)
     llm_files: list[str] = field(default_factory=list)
+    proposed: list[dict] = field(default_factory=list)  # labelled values the policy does not ask for (see amendments)
 
     def get(self, fact_id: str, period: str | None = None) -> list[Fact]:
         return [f for f in self.facts if f.name == fact_id and (period is None or f.period == period)]
@@ -200,14 +205,24 @@ You extract specific facts from one loan-application document. Return one JSON o
 {"facts": {"<fact_id>": {"value": <string|number|null>, "page": <1-based page>}}, "form_fields": {"AF-nn": {"status": "present"|"missing"|"unreadable", "value": <string|number|null>, "page": n}}}
 Rules: report only what is printed; never estimate or infer. If a value is absent use value null. If it is there but cannot be read use null
 (for form fields status "unreadable"; a blank field is "missing"). Dates YYYY-MM-DD, months YYYY-MM, money as plain numbers,
-counts as integers. `form_fields` only for the application form (omit otherwise). Net/returned-payment counts etc. exactly as defined."""
+counts as integers. `form_fields` only for the application form (omit otherwise). Net/returned-payment counts etc. exactly as defined.
+If the request has "list_other_fields": true, also return "other_fields": [{"label": <text as printed>, "value": <string|number>, "page": n}] for
+labelled values printed on the document that are NOT among the facts/fields asked for (at most 15; short label: value pairs only, no paragraphs; never
+gender, ethnicity, religion, nationality, health or other personal characteristics)."""
 
 
-def _llm_extract(doc, rev, want: list, spec, pdf_path, ledger, llm, vision, include_form) -> dict:
+def _discover(spec) -> bool:
+    """Look for new labelled values on every document (one cached reading per file)."""
+    return bool(spec.discover_fields) and os.getenv("PRECHECK_DISCOVER_FIELDS", "on").lower() not in ("0", "off", "false", "no")
+
+
+def _llm_extract(doc, rev, want: list, spec, pdf_path, ledger, llm, vision, include_form, discover=False) -> dict:
     q = {"file_type": rev.result.type, "facts_wanted": {f.id: f.description for f in want}}
+    if discover:
+        q["list_other_fields"] = True
     if include_form:
         q["form_fields_wanted"] = {f.id: f.name for f in spec.form_fields}
-    key = f".cache/facts/{doc.sha256}_{'-'.join(sorted(f.id for f in want))}{'_F' if include_form else ''}.json"
+    key = f".cache/facts/{doc.sha256}_{'-'.join(sorted(f.id for f in want))}{'_F' if include_form else ''}{'_D' if discover else ''}.json"
     kp = Path(key)
     cost = kp.with_name(kp.stem + ".usage.json")
     if kp.exists():
@@ -251,6 +266,12 @@ def extract(spec: PolicySpec, reviews: list[DocReview], docs: list[IngestedDoc],
       C  (in file order) the readings are written into the store, exactly as the old one-file-at-a-time loop did."""
     ledger, folder, store = ledger or Ledger(), Path(folder), FactStore()
     needed = {f.id: f for f in spec.facts if f.id in spec.fact_ids_needed()}
+    for x in spec.extra_fields:  # values an underwriter asked to collect (shown, never read by a rule)
+        needed[x.id] = Fact_(id=x.id, description=f"{x.label} ({x.description})" if x.description else x.label,
+                             from_docs=[x.doc_type])
+    discover = _discover(spec)
+    known = {amendments_key(x.doc_type, x.label) for x in spec.extra_fields} | set(spec.ignored_fields)
+    known |= {amendments_key("application_form", x.name) for x in spec.form_fields}
     by_file = {d.file: d for d in docs}
     jobs = []  # [rev, doc, period, missing, raw]
     for rev in reviews:
@@ -261,7 +282,7 @@ def extract(spec: PolicySpec, reviews: list[DocReview], docs: list[IngestedDoc],
                                                                      "bank_statement", "employment_letter"}:
             continue
         want = [f for f in needed.values() if r.type in f.from_docs]
-        if not want and r.type != "application_form":
+        if not want and r.type != "application_form" and not discover:
             continue
         got: dict = {}
         if r.type == "application_form" and not doc.is_scan:
@@ -276,12 +297,12 @@ def extract(spec: PolicySpec, reviews: list[DocReview], docs: list[IngestedDoc],
             if fid in needed and r.type in needed[fid].from_docs:
                 store.add(fid, _coerce(needed[fid], v), r.file, pg, period if needed[fid].per_period else None)
         missing = [f for f in want if not store.get(f.id) or all(x.source.file != r.file for x in store.get(f.id))]
-        if missing or r.type == "application_form":
+        if missing or r.type == "application_form" or discover:
             jobs.append([rev, doc, period, missing, None])
 
     def read(job, need_form=False):
         rev, doc, _, missing, _ = job
-        return _llm_extract(doc, rev, missing, spec, folder / rev.result.file, ledger, llm, vision, need_form)
+        return _llm_extract(doc, rev, missing, spec, folder / rev.result.file, ledger, llm, vision, need_form, discover)
 
     others = [j for j in jobs if j[0].result.type != "application_form"]
     for j, raw in zip(others, pmap(read, others, workers)):
@@ -303,9 +324,25 @@ def extract(spec: PolicySpec, reviews: list[DocReview], docs: list[IngestedDoc],
             e = (raw.get("facts") or {}).get(f.id) or {}
             pg = e.get("page") if isinstance(e.get("page"), int) and 1 <= e["page"] <= len(doc.pages) else 1
             store.add(f.id, _coerce(f, e.get("value")), r.file, pg, period if f.per_period else None, 0.8)
+        _propose(store, raw, r, doc, known)
         if r.type != "application_form":
             _apply_form(store, raw)  # (a non-form reading asks for no form fields; kept for parity with the old loop)
     return store
+
+
+def _propose(store: FactStore, raw: dict, r, doc, known: set) -> None:
+    """Labelled values the model saw that nobody asked for. Offered to the underwriter, never used by a rule."""
+    seen = set()
+    for e in (raw.get("other_fields") or [])[:15]:
+        if not isinstance(e, dict) or not isinstance(e.get("label"), str) or not isinstance(e.get("value"), (str, int, float)):
+            continue
+        label, value = " ".join(e["label"].split())[:60], " ".join(str(e["value"]).split())
+        k = amendments_key(r.type, label)
+        if not label or not value or len(value) > 200 or SENSITIVE.search(label) or k in known or k in seen:
+            continue
+        seen.add(k)
+        pg = e.get("page") if isinstance(e.get("page"), int) and 1 <= e["page"] <= len(doc.pages) else 1
+        store.proposed.append({"key": k, "doc_type": r.type, "label": label, "value": value, "file": r.file, "page": pg})
 
 
 def _apply_form(store: FactStore, raw: dict) -> None:

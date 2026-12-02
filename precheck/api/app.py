@@ -12,6 +12,7 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 
 from precheck.agents import orchestrator
 from precheck.api import policies as policies_api
+from precheck.core import additional, amendments
 from precheck.core import case_store as cs
 from precheck.core import policy_library as lib
 from precheck.core import usage
@@ -88,6 +89,53 @@ def remove_file(case_id: str, filename: str):
 def rerun(case_id: str, body: dict | None = Body(default=None)):
     """Re-run (also the retry of a failed case). Replaces the previous run; optional other saved policy."""
     return _begin(case_id, (body or {}).get("policy_id"))
+
+
+def _policy(fn, *a, **kw):
+    try:
+        return fn(*a, **kw)
+    except lib.PolicyError as e:
+        raise HTTPException(e.status, str(e))
+
+
+@app.get("/api/cases/{case_id}/additional-fields")
+def additional_fields(case_id: str):
+    """Fields the underwriter asked to collect (shared by the policy), new values the last run saw that nobody
+    asked for (`proposed`), and the values typed in for this case."""
+    d, pid = _call(cs.case_dir, case_id), _call(cs.policy_id, case_id)
+    return {"approved": _policy(amendments.load, pid)["extra_fields"], "proposed": additional.proposals(d, pid),
+            "entered": additional.entered(d)}
+
+
+@app.post("/api/cases/{case_id}/additional-fields")
+def add_additional_field(case_id: str, body: dict = Body(...)):
+    """Collect a field from now on, in every case of this policy. Takes effect at the next run (re-run the case)."""
+    pid = _call(cs.policy_id, case_id)
+    return _policy(amendments.add_field, pid, str(body.get("label", "")), str(body.get("doc_type", "")),
+                   str(body.get("description", "")))
+
+
+@app.post("/api/cases/{case_id}/additional-fields/ignore")
+def ignore_additional_field(case_id: str, body: dict = Body(...)):
+    k = str(body.get("key", ""))
+    if "|" not in k or len(k) > 200:
+        raise HTTPException(400, "Unknown proposal")
+    _policy(amendments.ignore, _call(cs.policy_id, case_id), k)
+    return {"ignored": k}
+
+
+@app.put("/api/cases/{case_id}/additional-fields/{field_id}/value")
+def enter_additional_value(case_id: str, field_id: str, body: dict = Body(...)):
+    """The underwriter types a value in (an empty value removes it). Shown at the next run (re-run the case)."""
+    d = _call(cs.case_dir, case_id)
+    _call(cs._idle, case_id)
+    if field_id not in {f["id"] for f in _policy(amendments.load, _call(cs.policy_id, case_id))["extra_fields"]}:
+        raise HTTPException(404, "Unknown field")
+    v = body.get("value")
+    if v is not None and not isinstance(v, (str, int, float)):
+        raise HTTPException(400, "The value must be text or a number")
+    additional.set_entered(d, field_id, v)
+    return {"id": field_id, "value": additional.entered(d).get(field_id)}
 
 
 @app.get("/api/cases/{case_id}/documents")

@@ -8,7 +8,10 @@ SCHEMA = Path(__file__).resolve().parents[2] / "starter_kit" / "result_schema.js
 
 
 def to_dict(case) -> dict:
-    return json.loads(case.model_dump_json())
+    d = json.loads(case.model_dump_json())
+    if not d.get("additional_fields"):
+        d.pop("additional_fields", None)  # no amendments: the file is exactly what it always was
+    return d
 
 
 def validate(d: dict) -> None:

@@ -16,6 +16,7 @@ import uuid
 from pathlib import Path
 
 from precheck.agents import orchestrator
+from precheck.core import amendments
 from precheck.core import policy_library as lib
 from precheck.core import usage
 
@@ -185,6 +186,10 @@ def rename(case_id: str, name: str) -> dict:
     return _row(case_id)
 
 
+def policy_id(case_id: str) -> str:
+    return _read(case_id)["policy_id"]
+
+
 def _idle(case_id: str) -> None:
     if is_running(case_id):
         raise CaseError("This case is being processed; wait until it finishes", 409)
@@ -240,7 +245,7 @@ def start(case_id: str, runner, submit, policy_id: str | None = None) -> dict:
                 raise CaseError(str(e), e.status)
             c["policy_id"] = policy_id
         try:
-            spec = lib.spec(c["policy_id"])
+            spec = amendments.apply(lib.spec(c["policy_id"]), c["policy_id"])
         except lib.PolicyError:
             raise CaseError("The policy of this case no longer exists; choose another policy", 409)
         c.update(results_stale=False, updated=time.time())

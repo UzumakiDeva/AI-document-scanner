@@ -6,6 +6,7 @@ from langchain_core.runnables import RunnableConfig
 
 from precheck.agents import explain, export, extraction, form, ingest, policy, report, rules
 from precheck.agents.doc_review import review_pack
+from precheck.core import additional
 from precheck.core import stage_outputs as so
 from precheck.core import tracing
 from precheck.core.models import CaseResults
@@ -68,6 +69,10 @@ def extraction_node(state, run: Run):
         # the readings made so far are empty answers, so a resume must not reuse them
         raise CaseFailed("The language model could not be reached; nothing was reviewed. " + (
             run.st.d["warnings"][0] if run.st.d["warnings"] else ""), resumable=False)
+    try:  # offered to the underwriter; must never affect the case
+        additional.write_proposed(store, run.case_dir)
+    except Exception as ex:
+        run.st.d["warnings"].append(f"proposed fields not saved: {type(ex).__name__}")
     return {"store": store}, so.extraction(store)
 
 
@@ -93,7 +98,8 @@ def rules_node(state, run: Run):
 @stage("export")
 def export_node(state, run: Run):
     spec, reviews = state["spec"], state["reviews"]
-    case = CaseResults(case_id=run.case_id, policy_version=spec.policy_version,
+    extra = additional.build(spec, state["store"], run.case_dir)
+    case = CaseResults(additional_fields=extra, case_id=run.case_id, policy_version=spec.policy_version,
                        summary=summarize([r.result for r in reviews], state["application_form"], state["required"],
                                          state["policy_results"]),
                        documents=[r.result for r in reviews], application_form=state["application_form"],

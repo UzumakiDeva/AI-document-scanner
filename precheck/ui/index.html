@@ -403,6 +403,45 @@ function outputsCard(id, stages, st, busy){
     h("p", {class: "mut", style: "margin-top:0"}, "What each step produced, in order. Open a step to see its output."), ...rows);
 }
 
+/* ---- additional fields: values the policy does not ask for; collected only, no rule reads them ---- */
+function additionalCard(id, res, af, busy, act, err){
+  const enc = encodeURIComponent(id), J = {"Content-Type": "application/json"};
+  const post = (path, body, method) => api("/api/cases/" + enc + path, {method: method || "POST", headers: J, body: JSON.stringify(body)});
+  const rerun = () => post("/rerun", {});
+  const rows = (res && res.additional_fields) || [];
+  const parts = [];
+  if (af.proposed.length){
+    parts.push(h("h4", {style: "margin:8px 0 4px"}, "New values found (" + af.proposed.length + ")"),
+      h("p", {class: "mut"}, "The review saw these labelled values. Collecting one adds it to every case of this policy; it is shown only and never changes a result."),
+      af.proposed.map(g => h("div", {class: "finding"},
+        h("div", {class: "spread"}, h("span", {}, h("strong", {}, g.label), " ", h("span", {class: "mut"}, "on " + (DOC_TYPES[g.doc_type] || g.doc_type))),
+          h("span", {class: "row top"},
+            h("button", {disabled: busy, onclick: () => act(async () => { await post("/additional-fields", {label: g.label, doc_type: g.doc_type}); await rerun(); }, err)}, "Collect and re-run"),
+            h("button", {class: "sec", disabled: busy, onclick: () => act(() => post("/additional-fields/ignore", {key: g.key}), err)}, "Ignore"))),
+        h("ul", {class: "vals"}, g.seen.slice(0, 5).map(v => h("li", {}, String(v.value) + " — ", srcLink(id, {file: v.file, page: v.page}))),
+          g.seen.length > 5 ? h("li", {class: "mut"}, "… and " + (g.seen.length - 5) + " more") : null))));
+  }
+  if (af.approved.length){
+    parts.push(h("h4", {style: "margin:12px 0 4px"}, "Collected fields (" + af.approved.length + ")"));
+    for (const f of af.approved){
+      const mine = rows.filter(r => r.id === f.id), found = mine.filter(r => !r.entered_by_reviewer && r.status === "present");
+      const typed = af.entered[f.id];
+      const inp = h("input", {type: "text", maxlength: "500", value: typed || "", placeholder: "Type a value", "aria-label": "Value for " + f.label, disabled: busy});
+      parts.push(h("div", {class: "finding"},
+        h("div", {class: "spread"}, h("span", {}, h("strong", {}, f.label), " ", h("span", {class: "code"}, f.id), " ",
+          h("span", {class: "mut"}, "from " + (DOC_TYPES[f.doc_type] || f.doc_type))),
+          badge(!res || !mine.length ? ["Not collected yet", "warn"] : found.length ? ["Found", "ok"] : typed ? ["Typed in", "ok"] : ["Missing", "warn"])),
+        found.length ? h("ul", {class: "vals"}, found.map(r => h("li", {}, String(r.value) + " — ", srcLink(id, r.source)))) : null,
+        h("form", {class: "row top", onsubmit: e => { e.preventDefault();
+          act(async () => { await post("/additional-fields/" + encodeURIComponent(f.id) + "/value", {value: inp.value}, "PUT"); await rerun(); }, err); }},
+          inp, h("button", {type: "submit", class: "sec", disabled: busy}, "Save and re-run")),
+        typed ? h("div", {class: "mut"}, "Typed in by the underwriter: no source page.") : null));
+    }
+  }
+  if (!parts.length) return null;
+  return h("div", {class: "card"}, h("h3", {style: "margin-top:0"}, "Additional fields"), parts.flat());
+}
+
 async function caseView(id){
   closeViewer();
   const box = h("div"); let pols = null;
@@ -414,10 +453,11 @@ async function caseView(id){
     const busy = c.state === "processing";
     const done = c.state === "completed";
     pols = pols || await api("/api/policies?status=published");
-    const [docs, res, pol, stg] = await Promise.all([api("/api/cases/" + enc + "/documents"),
+    const [docs, res, pol, stg, af] = await Promise.all([api("/api/cases/" + enc + "/documents"),
       done ? api("/api/cases/" + enc + "/results") : null,
       api("/api/policies/" + encodeURIComponent(c.policy.id)).catch(() => null),
-      api("/api/cases/" + enc + "/stages").catch(() => ({stages: []}))]);
+      api("/api/cases/" + enc + "/stages").catch(() => ({stages: []})),
+      api("/api/cases/" + enc + "/additional-fields").catch(() => ({approved: [], proposed: [], entered: {}}))]);
 
     /* header + handling */
     const nameBox = h("div", {class: "spread"});
@@ -492,6 +532,8 @@ async function caseView(id){
         warns ? h("p", {class: "mut"}, plural(warns, "item") + " could not be read automatically and " + (warns === 1 ? "is" : "are") + " left for you to check.") : null,
         ok.length ? h("details", {}, h("summary", {}, "Met (" + ok.length + ")"), h("div", {class: "card"}, ok.map(i => i[1]))) : null);
     }
+
+    if (done) nodes.push(additionalCard(id, res, af, busy, act, err));
 
     /* documents */
     const rows = docs.map(d => {

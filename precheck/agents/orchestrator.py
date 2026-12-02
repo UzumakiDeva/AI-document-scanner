@@ -23,7 +23,7 @@ from precheck.agents.doc_review import review_pack
 from precheck.core.llm import BudgetExceeded, Ledger, complete_json, complete_json_vision
 from precheck.graph.runtime import CaseFailed, Run, Status, cost_of, read_status, summarize  # noqa: F401 (re-exported)
 from precheck.core import stage_outputs as so
-from precheck.core import tracing, usage
+from precheck.core import additional, tracing, usage
 from precheck.core.models import CaseResults
 from precheck.core.policy_spec import PolicySpec
 
@@ -94,6 +94,10 @@ def run_case_legacy(pack_dir: str | Path, policy_pdf: str | Path | None = None, 
         done("doc_review", so.doc_review(reviews))
         st.stage("extraction")
         store = extraction.extract(spec, reviews, docs, pack_dir, ledger, llm=guard(llm), vision=guard(vision))
+        try:
+            additional.write_proposed(store, out / case_id)
+        except Exception:
+            pass
         if n["failed"] and not n["ok"]:
             raise CaseFailed("The language model could not be reached; nothing was reviewed. " + (
                 st.d["warnings"][0] if st.d["warnings"] else ""))
@@ -113,7 +117,8 @@ def run_case_legacy(pack_dir: str | Path, policy_pdf: str | Path | None = None, 
         case = CaseResults(case_id=case_id, policy_version=spec.policy_version,
                            summary=summarize([r.result for r in reviews], form_, required, results),
                            documents=[r.result for r in reviews], application_form=form_,
-                           required_documents=required, policy_results=results)
+                           required_documents=required, policy_results=results,
+                           additional_fields=additional.build(spec, store, out / case_id))
         st.stage("export")
         export.write(case, out / case_id / "results.json")
         done("export", so.export(case))

@@ -123,6 +123,16 @@ def render(r: dict, labels: dict | None = None) -> str:
                      f'<td>{fmt_val(f["value"]) if f["value"] is not None else "—"}</td><td>{src(f["source"])}</td></tr>')
         o.append("</table>")
 
+    if r.get("additional_fields"):
+        o.append("<h2>Additional fields</h2><p class=\"sub\">Collected at the underwriter's request. No rule uses these values.</p>"
+                 "<table><tr><th>ID</th><th>Field</th><th>Document type</th><th>Value</th><th>Source</th></tr>")
+        for a in r["additional_fields"]:
+            who = src(a["source"]) if a.get("source") else ('<span class="src">typed in by the underwriter</span>'
+                                                           if a.get("entered_by_reviewer") else "—")
+            o.append(f'<tr><td>{e(a["id"])}</td><td>{e(a["label"])}</td><td>{e(TYPE.get(a["document_type"], a["document_type"]))}</td>'
+                     f'<td>{fmt_val(a["value"]) if a.get("value") is not None else chip(FS, "missing")}</td><td>{who}</td></tr>')
+        o.append("</table>")
+
     o.append("<h2>What is in the pack</h2><table><tr><th>File</th><th>Type</th><th>Belongs to</th><th>Relevant</th>"
              "<th>Date / period</th><th>Issuer</th><th>Legible</th><th>Complete</th><th>Duplicate of</th></tr>")
     for d in r["documents"]:

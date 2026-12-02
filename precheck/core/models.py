@@ -76,6 +76,17 @@ class Summary(BaseModel):
     rules_needs_review: int
 
 
+class AdditionalField(BaseModel):
+    """A value collected on an underwriter's request (policy amendment). Shown only; no rule reads it."""
+    id: str
+    label: str
+    document_type: str
+    status: Literal["present", "missing"]
+    value: Optional[Scalar] = None
+    source: Optional[Source] = None          # absent when the underwriter typed the value in
+    entered_by_reviewer: bool = False
+
+
 class CaseResults(BaseModel):
     case_id: str
     policy_version: str
@@ -84,3 +95,4 @@ class CaseResults(BaseModel):
     application_form: ApplicationForm
     required_documents: list[RequiredDocument]
     policy_results: list[PolicyResult]
+    additional_fields: list[AdditionalField] = []   # left out of the export when the policy has none

@@ -52,6 +52,15 @@ class RequiredDoc(BaseModel):
     allowed_kinds: list[str] = []
 
 
+class ExtraField(BaseModel):
+    """A value an underwriter asked to be collected from one document type. Not part of the compiled policy:
+    it comes from the policy's amendments and is only displayed, never read by a rule."""
+    id: str                      # XF-nn
+    label: str
+    doc_type: DocType
+    description: str = ""
+
+
 class Rule(BaseModel):
     id: str
     category: Literal["eligibility", "verification"]
@@ -76,11 +85,15 @@ class PolicySpec(BaseModel):
     form_fields: list[FormField]
     required_documents: list[RequiredDoc]
     rules: list[Rule]
+    extra_fields: list[ExtraField] = []          # from amendments (see core/amendments.py)
+    ignored_fields: list[str] = []               # proposal keys the underwriter declined
+    discover_fields: bool = False                # also read template documents with the model to find new labelled values
 
     @model_validator(mode="after")
     def _consistent(self):
         for kind, items in (("form field", self.form_fields), ("required doc", self.required_documents),
-                            ("rule", self.rules), ("fact", self.facts)):
+                            ("rule", self.rules), ("fact", self.facts),
+                            ("extra field", self.extra_fields)):
             ids = [i.id for i in items]
             if len(ids) != len(set(ids)):
                 raise ValueError(f"duplicate {kind} ids")
