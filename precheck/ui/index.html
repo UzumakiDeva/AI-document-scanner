@@ -6,7 +6,7 @@
 <title>Precheck</title>
 <style>
 :root{color-scheme:light;--page:#f4f4f5;--bg:#fff;--card:#fff;--fg:#18181b;--mut:#71717a;--line:#e4e4e7;--hover:#f4f4f5;--ink:#18181b;--ink2:#3f3f46;
-  --acc:#18181b;--ok:#18181b;--bad:#18181b;--warn:#18181b;--r:10px;--rb:16px;--shadow:0 1px 2px rgba(0,0,0,.04),0 4px 14px rgba(0,0,0,.05)}
+  --acc:#1e3a8a;--acc2:#172e6e;--ok:#18181b;--bad:#18181b;--warn:#18181b;--r:10px;--rb:16px;--shadow:0 1px 2px rgba(0,0,0,.04),0 4px 14px rgba(0,0,0,.05)}
 *{box-sizing:border-box}body{margin:0;font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--page);color:var(--fg);-webkit-font-smoothing:antialiased}
 a{color:var(--fg);text-underline-offset:3px}
 header{padding:14px 28px;background:var(--bg);box-shadow:0 1px 0 var(--line);display:flex;gap:22px;align-items:center;flex-wrap:wrap;position:sticky;top:0;z-index:5}
@@ -60,7 +60,7 @@ iframe{width:100%;height:78vh;border:1px solid var(--line);border-radius:var(--r
 .vbar{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 14px;border-bottom:1px solid var(--line)}
 @media (max-width:899px){.viewer{width:100%}}
 .finding{padding:10px 0;border-top:1px solid var(--line)}.finding:first-child{border-top:0}
-ul.vals{margin:6px 0 0;padding-left:18px;font-size:14px}a.src{color:var(--fg)}
+ul.vals{margin:6px 0 0;padding-left:18px;font-size:14px}a.src{color:var(--acc)}
 ul.docs{list-style:none;margin:0 0 12px}li.doc{display:flex;gap:10px;flex-wrap:wrap;justify-content:space-between;padding:10px 0;border-top:1px solid var(--line)}li.doc:first-child{border-top:0}
 details>summary{cursor:pointer;margin:6px 0 8px}
 .ws-head{display:flex;justify-content:space-between;gap:12px 20px;flex-wrap:wrap;align-items:flex-start;margin-bottom:18px}
@@ -100,6 +100,15 @@ input[type=file]::file-selector-button:hover{border-color:var(--ink);background:
 [hidden]{display:none!important}
 li.doc button.danger{border-color:transparent;background:none;text-decoration:underline;text-underline-offset:3px;color:var(--mut)}li.doc .row{gap:14px}
 @media (max-width:600px){a.src,.ws-head .crumb a{display:inline-block;padding:10px 0}.ws-head h2{font-size:20px;overflow-wrap:anywhere}.tabs{flex-wrap:nowrap;overflow-x:auto;gap:18px}.tabs button.tab{white-space:nowrap}.ws-head .row>*{flex:1 1 auto}main{padding:16px 12px}header{padding:12px 16px}header .note{display:none}table{font-size:13px}th,td{padding:8px 4px}}
+/* accent: navy blue, used only for actions, links, active states and focus */
+a{color:var(--acc)}header nav a{color:var(--mut)}header nav a:hover{color:var(--fg)}header nav a.on{color:var(--acc)}
+button:not(.sec):not(.danger):not(.tab):not(.mi),a.btn:not(.sec):not(.mi){background:var(--acc);border-color:var(--acc)}
+button:hover:not(:disabled):not(.sec):not(.danger):not(.tab):not(.mi),a.btn:hover:not(.sec):not(.mi){background:var(--acc2);border-color:var(--acc2)}
+button.sec:hover:not(:disabled),.btn.sec:hover,button.danger:hover:not(:disabled){border-color:var(--acc)}
+input:focus-visible,select:focus-visible{outline-color:var(--acc);border-color:var(--acc)}
+button:focus-visible,.btn:focus-visible,.tabs button.tab:focus-visible,[role=tabpanel]:focus-visible{outline-color:var(--acc)}
+.tabs button.tab.on,.tabs button.tab.on:hover:not(:disabled){color:var(--acc);border-bottom-color:var(--acc)}
+.tabs i{background:var(--acc)}.badge.ok{color:var(--acc)}.badge.ok::before{border-color:var(--acc)}
 </style>
 </head>
 <body>
