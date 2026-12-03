@@ -63,6 +63,33 @@ iframe{width:100%;height:78vh;border:1px solid var(--line);border-radius:var(--r
 ul.vals{margin:6px 0 0;padding-left:18px;font-size:14px}a.src{color:var(--fg)}
 ul.docs{list-style:none;margin:0 0 12px}li.doc{display:flex;gap:10px;flex-wrap:wrap;justify-content:space-between;padding:10px 0;border-top:1px solid var(--line)}li.doc:first-child{border-top:0}
 details>summary{cursor:pointer;margin:6px 0 8px}
+main.wide{max-width:1480px}
+.board{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;align-items:start;margin-top:18px}
+.col h3{margin:0 0 10px;display:flex;justify-content:space-between}
+.col .card{padding:14px 16px;margin-bottom:10px}.col .item .title{font-size:15px;overflow-wrap:anywhere}
+.col .none{color:var(--mut);font-size:14px;padding:6px 2px}.col .more{width:100%}
+@media (max-width:1100px){.board{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:640px){.board{grid-template-columns:1fr}}
+.ws-head{display:flex;justify-content:space-between;gap:12px 20px;flex-wrap:wrap;align-items:flex-start;margin-bottom:18px}
+.ws-head .crumb{margin:0 0 4px;font-size:14px}.ws-head .crumb a{color:var(--mut);text-decoration:none}.ws-head .crumb a:hover{color:var(--fg)}
+.namebox{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.namebox h2{margin:0}.namebox form{flex:1}
+.ws-head .meta{margin:4px 0 0;color:var(--mut);font-size:14px}
+.acts{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+details.menu{position:relative}details.menu>summary{list-style:none;cursor:pointer;margin:0}details.menu>summary::-webkit-details-marker{display:none}
+.pop{position:absolute;right:0;top:calc(100% + 6px);z-index:8;background:#fff;border-radius:14px;box-shadow:0 8px 28px rgba(0,0,0,.18);padding:8px;min-width:250px}
+.pop .pl{padding:4px 8px 8px;border-bottom:1px solid var(--line);margin-bottom:6px}.pop .pl label{margin:0 0 4px;font-size:12px;color:var(--mut);font-weight:600}
+.pop .mi,.pop .mi:hover:not(:disabled){text-decoration:none;display:block;width:100%;text-align:left;background:transparent;color:var(--fg);border:0;border-radius:8px;padding:7px 10px;font-weight:500;font-size:14px;box-shadow:none}
+.pop .mi:hover:not(:disabled){background:var(--hover)}.pop .mi.del{text-decoration:underline;text-underline-offset:3px}
+.ws{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
+.ws-doc{position:sticky;top:76px;height:calc(100vh - 96px);background:#fff;border-radius:var(--rb);box-shadow:var(--shadow);display:flex;flex-direction:column;overflow:hidden}
+.ws-doc iframe{flex:1;height:auto;border:0;border-radius:0;min-height:0}
+.dochead{display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line)}
+.dochead .chip{max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dochead .open{margin-left:auto}
+@media (max-width:999px){.ws{grid-template-columns:1fr}.ws-doc{display:none}}
+details.fold{background:var(--card);border-radius:var(--rb);box-shadow:var(--shadow);padding:6px 20px;margin-bottom:12px}
+details.fold>summary{font-weight:600;padding:8px 0;margin:0}details.fold[open]>summary{margin-bottom:6px}
+.fold .card{box-shadow:none;padding:0;margin:0 0 8px;border-radius:0}.fold .card>h3:first-child{display:none}
+.banner{border-left:4px solid var(--ink);padding:12px 16px}
 [hidden]{display:none!important}
 @media (max-width:600px){main{padding:16px 12px}header{padding:12px 16px}header .note{display:none}th:nth-child(n+3),td:nth-child(n+3){display:none}}
 </style>
@@ -97,7 +124,8 @@ const api = async (url, opt) => {
 };
 const when = t => new Date(t * 1000).toLocaleString([], {dateStyle: "medium", timeStyle: "short"});
 const plural = (n, w) => n + " " + w + (n === 1 ? "" : "s");
-function render(...nodes){ clearInterval(timer); closeViewer(); app.replaceChildren(...nodes.flat().filter(n => n != null && n !== false)); window.scrollTo(0, 0); }
+let wsShow = null;   // set while a case workspace is open: shows a document in its side pane
+function render(...nodes){ clearInterval(timer); closeViewer(); wsShow = null; app.className = ""; app.replaceChildren(...nodes.flat().filter(n => n != null && n !== false)); window.scrollTo(0, 0); }
 function errBox(msg){ return h("div", {class: "err", role: "alert"}, msg); }
 function setErr(box, msg){ box.replaceChildren(); if (msg) box.append(errBox(msg)); }
 
@@ -139,35 +167,42 @@ function route(){
 }
 window.addEventListener("hashchange", route);
 
-/* ---- Cases home ---- */
-let filter = {q: "", state: ""};
+/* ---- Cases home: a board, one column per status ---- */
+let filter = {q: ""};
+const COLS = [["attention", "Needs attention"], ["processing", "Reviewing"], ["completed", "All clear"], ["failed", "Failed"]];
+const colOf = c => c.state === "failed" ? "failed" : c.state === "completed" ? (c.needs_attention ? "attention" : "completed") : "processing";
+const COLS_OPEN = new Set(), COL_LIMIT = 6;
 async function casesView(){
-  const list = h("div"), summary = h("p", {class: "mut"});
+  const board = h("div", {class: "board"}), summary = h("p", {class: "mut"});
   const search = h("input", {type: "search", placeholder: "Search cases by name", "aria-label": "Search cases", value: filter.q, class: "grow",
     oninput: e => { filter.q = e.target.value; load(); }});
-  const chips = h("div", {class: "chips", role: "group", "aria-label": "Filter by status"});
-  const FILTERS = [["", "All"], ["processing", "Reviewing"], ["completed", "Reviewed"], ["failed", "Failed"], ["attention", "Needs attention"]];
-  function drawChips(){
-    chips.replaceChildren(...FILTERS.map(([v, t]) => h("button", {class: "chip" + (filter.state === v ? " on" : ""), "aria-pressed": String(filter.state === v),
-      onclick: () => { filter.state = v; drawChips(); load(); }}, t)));
+  let rows = [], total = 0;
+  function draw(){
+    if (!rows.length) return board.replaceChildren(emptyCases(total > 0));
+    board.replaceChildren(...COLS.map(([k, label]) => {
+      const mine = rows.filter(r => colOf(r) === k), open = COLS_OPEN.has(k), shown = open ? mine : mine.slice(0, COL_LIMIT);
+      return h("section", {class: "col", "aria-label": label}, h("h3", {}, h("span", {}, label), h("span", {}, String(mine.length))),
+        shown.length ? shown.map(caseCard) : h("div", {class: "none"}, "None"),
+        mine.length > COL_LIMIT ? h("button", {class: "sec more", onclick: () => { open ? COLS_OPEN.delete(k) : COLS_OPEN.add(k); draw(); }},
+          open ? "Show fewer" : "Show " + (mine.length - COL_LIMIT) + " more") : null);
+    }));
   }
   async function load(){
     const q = new URLSearchParams();
     if (filter.q) q.set("q", filter.q);
-    if (filter.state && filter.state !== "attention") q.set("state", filter.state);
-    let rows = await api("/api/cases?" + q);
-    const all = filter.q || filter.state ? await api("/api/cases") : rows;
-    if (filter.state === "attention") rows = rows.filter(r => r.needs_attention);
+    rows = await api("/api/cases?" + q);
+    const all = filter.q ? await api("/api/cases") : rows; total = all.length;
     const n = s => all.filter(r => r.state === s).length, att = all.filter(r => r.needs_attention).length;
     summary.textContent = all.length ? [plural(all.length, "case"), att && att + " need attention", n("failed") && n("failed") + " failed",
       n("processing") && n("processing") + " being reviewed"].filter(Boolean).join(" · ") : "";
-    list.replaceChildren(...(rows.length ? rows.map(caseCard) : [emptyCases(all.length > 0)]));
+    draw();
     clearInterval(timer);
     if (all.some(r => r.state === "processing")) timer = setInterval(load, 3000);
   }
-  render(h("div", {class: "spread"}, h("h2", {}, "Cases"), h("a", {class: "btn", href: "#/new"}, "New case")),
-    summary, h("div", {class: "row top"}, search), h("div", {class: "row"}, chips), h("div", {style: "margin-top:12px"}, list));
-  drawChips(); await load();
+  render(h("div", {class: "spread"}, h("h2", {}, "Cases"), h("div", {class: "row top"}, search, h("a", {class: "btn", href: "#/new"}, "New case"))),
+    summary, board);
+  app.classList.add("wide");
+  await load();
 }
 function emptyCases(filtered){
   return h("div", {class: "card empty"}, filtered ? "No cases match." : [h("p", {}, "No cases yet."),
@@ -340,6 +375,7 @@ const badge = ([t, c]) => h("span", {class: "badge " + c}, t);
 let viewer = null;   // the open document panel
 function closeViewer(){ if (viewer) { viewer.remove(); viewer = null; document.body.style.overflow = ""; } }
 function openDoc(caseId, file, page){
+  if (wsShow && innerWidth >= 1000) return wsShow(file, page);
   closeViewer();
   const url = "/api/cases/" + encodeURIComponent(caseId) + "/files/" + encodeURIComponent(file);
   const frame = h("iframe", {title: file, src: url + "#page=" + (page || 1), style: "flex:1;height:auto;border-radius:0;border:0"});
@@ -351,6 +387,7 @@ function openDoc(caseId, file, page){
   viewer.querySelector("button").focus();
 }
 document.addEventListener("keydown", e => { if (e.key === "Escape") closeViewer(); });
+document.addEventListener("click", e => document.querySelectorAll("details.menu[open]").forEach(d => { if (!d.contains(e.target)) d.open = false; }));
 
 function srcLink(caseId, s){
   return h("a", {href: "#", class: "src", onclick: e => { e.preventDefault(); openDoc(caseId, s.file, s.page); }}, s.file + ", page " + s.page);
@@ -514,11 +551,35 @@ function additionalDocsCard(id, res, ad, busy, act, err){
   return h("div", {class: "card"}, h("h3", {style: "margin-top:0"}, "Additional documents"), parts.flat(), add);
 }
 
+const FOLDS = new Set();   // collapsible sections the user opened, kept open when the page refreshes
+function fold(key, title, ...kids){
+  const nodes = kids.filter(k => k != null && k !== false);
+  if (!nodes.length) return null;
+  return h("details", {class: "fold", open: FOLDS.has(key), ontoggle: e => { e.target.open ? FOLDS.add(key) : FOLDS.delete(key); }}, h("summary", {}, title), ...nodes);
+}
+
 async function caseView(id){
   closeViewer();
-  const box = h("div"); let pols = null;
-  const reload = () => draw().catch(e => { box.replaceChildren(errBox(e.message), h("p", {}, h("a", {href: "#/"}, "← Back to cases"))); });
+  const head = h("div"), left = h("div", {class: "ws-main"});
+  const dtabs = h("div", {class: "dochead"}), none = h("p", {class: "empty"}, "Pick a document or a source link to read it here.");
+  const frame = h("iframe", {title: "Document", hidden: true});
+  const right = h("aside", {class: "ws-doc", "aria-label": "Document"}, dtabs, none, frame);
+  const box = h("div", {class: "ws"}, left, right);
+  let pols = null, sel = null, names = [], cited = {};
+  const reload = () => draw().catch(e => { head.replaceChildren(); right.hidden = true; left.replaceChildren(errBox(e.message), h("p", {}, h("a", {href: "#/"}, "← Back to cases"))); });
   async function act(fn, errBoxEl){ setErr(errBoxEl); try { await fn(); await reload(); } catch (x) { setErr(errBoxEl, x.message); } }
+  const docUrl = (file, page) => "/api/cases/" + encodeURIComponent(id) + "/files/" + encodeURIComponent(file) + "#page=" + (page || 1);
+
+  function drawTabs(){
+    dtabs.replaceChildren(...names.map(n => h("button", {class: "chip" + (sel && sel.file === n ? " on" : ""), title: n,
+      onclick: () => showDoc(n, (cited[n] || [])[0])}, n)),
+      sel ? h("a", {class: "btn sec open", href: docUrl(sel.file, sel.page), target: "_blank", rel: "noopener"}, "Open in new tab") : null);
+  }
+  function showDoc(file, page){
+    sel = {file, page: page || 1};
+    frame.src = docUrl(file, page); frame.hidden = false; none.hidden = true; drawTabs();
+  }
+  wsShow = showDoc;
 
   async function draw(){
     const c = await api("/api/cases/" + encodeURIComponent(id)), st = c.status || {}, enc = encodeURIComponent(id), err = h("div");
@@ -532,41 +593,58 @@ async function caseView(id){
       api("/api/cases/" + enc + "/additional-fields").catch(() => ({approved: [], proposed: [], entered: {}})),
       api("/api/cases/" + enc + "/additional-documents").catch(() => ({approved: [], proposed: []}))]);
 
-    /* header + handling */
-    const nameBox = h("div", {class: "spread"});
-    const showName = () => nameBox.replaceChildren(h("h2", {style: "margin:0"}, c.name), h("span", {class: "row top"}, stateBadge(c),
-      h("button", {class: "sec", disabled: busy, onclick: editName}, "Rename")));
+    /* document pane: keep the open file, drop it if it was removed, otherwise start at the first problem */
+    right.hidden = false;
+    names = docs.map(d => d.name); cited = Object.fromEntries(docs.map(d => [d.name, d.cited_pages]));
+    if (sel && !names.includes(sel.file)) { sel = null; frame.hidden = true; frame.removeAttribute("src"); none.hidden = false; }
+    if (sel) drawTabs();
+    else if (innerWidth >= 1000 && docs.length){
+      let s0 = null;
+      if (res) for (const r of res.policy_results) if (r.result !== "satisfied" && r.values.length) { s0 = r.values[0].source; break; }
+      if (s0 && names.includes(s0.file)) showDoc(s0.file, s0.page); else showDoc(docs[0].name, docs[0].cited_pages[0]);
+    } else drawTabs();
+
+    /* header */
+    const nameBox = h("div", {class: "namebox"});
+    const showName = () => nameBox.replaceChildren(h("h2", {}, c.name), stateBadge(c));
     const editName = () => {
       const inp = h("input", {type: "text", value: c.name, maxlength: "100", "aria-label": "Case name", class: "grow"});
-      nameBox.replaceChildren(h("form", {class: "row top grow", onsubmit: e => { e.preventDefault();
+      nameBox.replaceChildren(h("form", {class: "row top", onsubmit: e => { e.preventDefault();
         act(() => api("/api/cases/" + enc, {method: "PATCH", headers: {"Content-Type": "application/json"}, body: JSON.stringify({name: inp.value})}), err); }},
         inp, h("button", {type: "submit"}, "Save"), h("button", {type: "button", class: "sec", onclick: showName}, "Cancel")));
       inp.focus(); inp.select();
     };
     showName();
 
-    const sel = h("select", {"aria-label": "Policy for re-run", style: "width:auto", disabled: busy},
+    const sel2 = h("select", {id: "rerun-policy", disabled: busy},
       pols.map(p => h("option", {value: p.id, selected: p.id === c.policy.id}, polName(p))));
-    if (!pols.some(p => p.id === c.policy.id)) sel.prepend(h("option", {value: "", selected: true}, "(choose a policy)"));
+    if (!pols.some(p => p.id === c.policy.id)) sel2.prepend(h("option", {value: "", selected: true}, "(choose a policy)"));
     const addIn = h("input", {type: "file", accept: "application/pdf", multiple: true, hidden: true, onchange: e => {
       const fd = new FormData(); [...e.target.files].forEach(f => fd.append("files", f)); e.target.value = "";
       act(() => api("/api/cases/" + enc + "/files", {method: "POST", body: fd}), err); }});
+    const menu = h("details", {class: "menu"}, h("summary", {class: "btn sec"}, "More ▾"),
+      h("div", {class: "pop"},
+        h("div", {class: "pl"}, h("label", {for: "rerun-policy"}, "Policy used when re-running"), sel2),
+        h("button", {class: "mi", disabled: busy, onclick: () => addIn.click()}, "Add files"),
+        h("button", {class: "mi", disabled: busy, onclick: () => { menu.open = false; editName(); }}, "Rename case"),
+        done && h("a", {class: "mi", href: "/api/cases/" + enc + "/export"}, "Download results (JSON)"),
+        h("button", {class: "mi del", disabled: busy, onclick: () => {
+          if (confirm("Delete \"" + c.name + "\" permanently? Its files and results cannot be recovered.")) act(async () => { await api("/api/cases/" + enc, {method: "DELETE"}); location.hash = "#/"; }, err); }}, "Delete case")), addIn);
     const rerunLabel = c.state === "failed" ? "Retry review" : "Re-run review";
-    const actions = h("div", {class: "card"},
-      h("div", {class: "row top"}, h("span", {class: "mut"}, "Policy"), sel,
-        h("button", {disabled: busy || !sel.value, onclick: () => {
-          if (done && !confirm("Re-run replaces the current results with a new review. Continue?")) return;
-          act(() => api("/api/cases/" + enc + "/rerun", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({policy_id: sel.value})}), err); }}, rerunLabel),
-        h("button", {class: "sec", disabled: busy, onclick: () => addIn.click()}, "Add files"), addIn,
-        done && h("a", {class: "btn sec", href: "/api/cases/" + enc + "/export"}, "Download results (JSON)"),
-        done && h("a", {class: "btn sec", href: "/api/cases/" + enc + "/report", target: "_blank", rel: "noopener"}, "Printable report"),
-        h("button", {class: "danger", disabled: busy, onclick: () => {
-          if (confirm("Delete \"" + c.name + "\" permanently? Its files and results cannot be recovered.")) act(async () => { await api("/api/cases/" + enc, {method: "DELETE"}); location.hash = "#/"; }, err); }}, "Delete")),
+    head.replaceChildren(
+      h("div", {class: "ws-head"},
+        h("div", {}, h("p", {class: "crumb"}, h("a", {href: "#/"}, "← Cases")), nameBox,
+          h("p", {class: "meta"}, polName(c.policy) + " · " + plural(c.files, "file") + " · created " + when(c.created))),
+        h("div", {class: "acts"},
+          h("button", {disabled: busy, onclick: () => {
+            if (!sel2.value) return;
+            if (done && !confirm("Re-run replaces the current results with a new review. Continue?")) return;
+            act(() => api("/api/cases/" + enc + "/rerun", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({policy_id: sel2.value})}), err); }}, rerunLabel),
+          done && h("a", {class: "btn sec", href: "/api/cases/" + enc + "/report", target: "_blank", rel: "noopener"}, "Printable report"), menu)),
       err);
 
-    const nodes = [h("p", {}, h("a", {href: "#/"}, "← Cases")), nameBox,
-      h("p", {class: "mut"}, polName(c.policy) + " · " + plural(c.files, "file") + " · created " + when(c.created)), actions];
-    if (c.results_stale) nodes.push(h("div", {class: "card", style: "border-color:var(--warn)"}, "Files were added or removed after this review. Re-run the review to include the changes."));
+    const nodes = [];
+    if (c.results_stale) nodes.push(h("div", {class: "card banner"}, "Files were added or removed after this review. Re-run the review to include the changes."));
 
     /* progress / failure */
     if (busy){
@@ -575,9 +653,7 @@ async function caseView(id){
         h("li", {class: dn.has(k) ? "done" : st.stage === k ? "now" : ""}, (dn.has(k) ? "✓ " : st.stage === k ? "… " : "○ ") + t)))));
     } else if (c.state === "failed") nodes.push(errBox(c.error || "The review could not be completed. You can retry it."));
 
-    nodes.push(outputsCard(id, stg.stages, st, busy));
-
-    /* findings */
+    /* findings: the answer comes first */
     if (res){
       const rname = {}, fname = {}, dname = {};
       if (pol){ pol.rules.forEach(r => rname[r.id] = r.text); pol.form_fields.forEach(f => fname[f.id] = f.name); pol.required_documents.forEach(d => dname[d.id] = d.name); }
@@ -600,13 +676,12 @@ async function caseView(id){
         h("div", {class: "mut"}, missing.map(f => (fname[f.id] || f.id) + (f.status === "unreadable" ? " (unreadable)" : " (missing)")).join(", ")))]);
       items.sort((a, b) => a[0] - b[0]);
       const need = items.filter(i => i[0] < 2), ok = items.filter(i => i[0] === 2);
-      nodes.push(h("h3", {}, need.length ? "Needs your attention (" + need.length + ")" : "Nothing needs your attention"),
+      nodes.push(h("h3", {style: "margin-top:0"}, need.length ? "Needs your attention (" + need.length + ")" : "Nothing needs your attention"),
         need.length ? h("div", {class: "card"}, need.map(i => i[1])) : null,
         warns ? h("p", {class: "mut"}, plural(warns, "item") + " could not be read automatically and " + (warns === 1 ? "is" : "are") + " left for you to check.") : null,
-        ok.length ? h("details", {}, h("summary", {}, "Met (" + ok.length + ")"), h("div", {class: "card"}, ok.map(i => i[1]))) : null);
+        ok.length ? h("details", {class: "fold", open: FOLDS.has("met"), ontoggle: e => { e.target.open ? FOLDS.add("met") : FOLDS.delete("met"); }},
+          h("summary", {}, "Met (" + ok.length + ")"), h("div", {}, ok.map(i => i[1]))) : null);
     }
-
-    if (done) nodes.push(additionalCard(id, res, af, busy, act, err), additionalDocsCard(id, res, ad, busy, act, err));
 
     /* documents */
     const rows = docs.map(d => {
@@ -622,16 +697,21 @@ async function caseView(id){
             if (confirm("Remove " + d.name + " from this case?")) act(() => api("/api/cases/" + enc + "/files/" + encodeURIComponent(d.name), {method: "DELETE"}), err); }}, "Remove")));
     });
     nodes.push(h("h3", {}, "Documents (" + docs.length + ")"), h("ul", {class: "card docs"}, rows));
+
+    /* the rest is one click away */
+    if (done) nodes.push(fold("extra", "Extra fields and documents", additionalCard(id, res, af, busy, act, err), additionalDocsCard(id, res, ad, busy, act, err)));
+    nodes.push(fold("steps", "How the review ran", outputsCard(id, stg.stages, st, busy)));
     const cu = c.usage;
-    nodes.push(h("h3", {}, "Token usage"), h("div", {class: "card"},
+    nodes.push(fold("usage", "Token usage", h("div", {class: "card"},
       h("div", {}, h("strong", {}, "Last review: "), usageText(cu.last_run), cu.last_run.calls ? null : h("span", {class: "mut"}, " (these files were read in an earlier review, so no tokens were spent)")),
       h("div", {style: "margin-top:4px"}, h("strong", {}, "All reviews of this case: "), usageText(cu.lifetime), h("span", {class: "mut"}, " · " + plural(cu.runs, "review"))),
-      cu.lifetime.calls ? h("details", {style: "margin-top:8px"}, h("summary", {}, "By model and stage (all reviews)"), usageTable(cu.lifetime)) : null));
-    box.replaceChildren(...nodes.filter(n => n != null && n !== false));
+      cu.lifetime.calls ? h("details", {style: "margin-top:8px"}, h("summary", {}, "By model and stage (all reviews)"), usageTable(cu.lifetime)) : null)));
+    left.replaceChildren(...nodes.filter(n => n != null && n !== false));
     clearInterval(timer);
     if (busy) timer = setInterval(() => draw().catch(() => {}), 1500);
   }
-  render(box); await reload();
+  render(head, box); app.classList.add("wide"); wsShow = showDoc;
+  await reload();
 }
 route();
 </script>
