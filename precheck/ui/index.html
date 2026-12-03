@@ -87,6 +87,16 @@ details.fold>summary{font-weight:600;padding:8px 0;margin:0}details.fold[open]>s
 .tabs i{font-style:normal;font-size:12px;background:var(--ink);color:#fff;border-radius:99px;padding:0 7px;margin-left:6px}
 .savebar{position:sticky;top:76px;z-index:4;background:#fff;border-radius:var(--rb);box-shadow:0 4px 18px rgba(0,0,0,.12);padding:10px 16px;display:flex;gap:6px 14px;align-items:center;flex-wrap:wrap;margin:14px 0}
 .savebar .acts{margin-left:auto}
+.steps{list-style:none;display:flex;gap:6px;padding:0;margin:14px 0 8px;flex-wrap:wrap}.steps li{flex:1 1 90px;min-width:0}
+.steps li>button,.steps li>button:hover:not(:disabled){background:none!important;border:0!important;box-shadow:none;padding:2px 0!important;border-radius:0;display:flex;align-items:center;gap:8px;width:100%;cursor:pointer;color:var(--mut)!important;font-size:14px;font-weight:500;text-align:left}.steps li>button:disabled{cursor:default;opacity:.7}
+.steps .n{flex:none;width:24px;height:24px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;font-size:12px;font-weight:600;background:#fff}
+.steps .now>button{color:var(--fg)!important;font-weight:600}.steps .now .n{background:var(--acc);border-color:var(--acc);color:#fff}.steps .done .n{background:var(--ink);border-color:var(--ink);color:#fff}
+.steps button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.bar{height:4px;background:var(--line);border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;background:var(--acc)}
+.example{background:var(--hover);border:1px dashed var(--line);border-radius:var(--rb);padding:12px 16px;margin:0 0 12px}.example th{text-align:left;font-weight:600;width:30%;vertical-align:top}
+@media (max-width:600px){.steps .l{display:none}.steps li{flex:1 1 0}}
+.wrow{display:flex;gap:10px;padding:10px 0;border-top:1px solid var(--line);align-items:flex-start;flex-wrap:wrap}.wcols{flex:1;min-width:260px;display:grid;gap:8px}.wrow .acts{display:flex;gap:6px}
+textarea{font:inherit;width:100%;padding:10px 16px;border:1px solid var(--line);border-radius:16px;background:var(--bg);color:var(--fg);resize:vertical}
 .rule{display:flex;gap:14px;padding:12px 0;border-top:1px solid var(--line)}.rule:first-child{border-top:0}.rule .id{width:48px;flex:none;padding-top:3px}
 .rule .rd{font-size:14px;color:var(--mut)}.rule .rd em{color:var(--fg)}.rule .flag{margin-top:6px}
 .chiprow{display:flex;gap:6px;flex-wrap:wrap}.chiprow .tag{font-size:13px;padding:3px 12px;border:1px solid var(--line);border-radius:99px;background:#fff}
@@ -176,10 +186,10 @@ const polName = p => p.name + (p.version ? " v" + p.version : "");
 function route(){
   const parts = location.hash.replace(/^#\/?/, "").split("/");
   document.getElementById("nav-cases").className = ["", "new", "case"].includes(parts[0]) ? "on" : "";
-  document.getElementById("nav-policies").className = ["policies", "policy"].includes(parts[0]) ? "on" : "";
+  document.getElementById("nav-policies").className = ["policies", "policy", "write"].includes(parts[0]) ? "on" : "";
   document.getElementById("nav-usage").className = parts[0] === "usage" ? "on" : "";
-  const go = {"": casesView, new: newCaseView, case: caseView, policies: policiesView, policy: policyView, usage: usageView}[parts[0]];
-  const back = ["policies", "policy"].includes(parts[0]) ? ["#/policies", "← Back to policies"] : ["#/", "← Back to cases"];
+  const go = {"": casesView, new: newCaseView, case: caseView, policies: policiesView, policy: policyView, write: writeView, usage: usageView}[parts[0]];
+  const back = ["policies", "policy", "write"].includes(parts[0]) ? ["#/policies", "← Back to policies"] : ["#/", "← Back to cases"];
   if (parts[0] === "case" || parts[0] === "policy") render(h("p", {class: "mut", role: "status"}, "Loading…"));
   (go || casesView)(parts[1]).catch(e => render(h("h2", {}, "We couldn't open that page"), h("p", {class: "mut"}, "It may have been deleted, or the link may be wrong."), errBox(e.message), h("p", {}, h("a", {href: back[0]}, back[1]))));
 }
@@ -209,7 +219,7 @@ function tabbed(defs, cur, onPick){
 let filter = {q: ""};
 const COLS = [["attention", "Needs attention"], ["processing", "Reviewing"], ["failed", "Failed"], ["completed", "All clear"]];
 const colOf = c => c.state === "failed" ? "failed" : c.state === "completed" ? (c.needs_attention ? "attention" : "completed") : "processing";
-const COLS_OPEN = new Set(), COL_LIMIT = 8;
+let caseTab = "attention", caseChosen = false, lastRows = "";
 async function casesView(){
   const groups = h("div"), summary = h("p", {class: "mut"});
   const search = h("input", {type: "search", placeholder: "Search cases by name", "aria-label": "Search cases", value: filter.q, class: "grow",
@@ -217,13 +227,10 @@ async function casesView(){
   let rows = [], total = 0;
   function draw(){
     if (!rows.length) return groups.replaceChildren(emptyCases(total > 0));
-    groups.replaceChildren(...COLS.map(([k, label]) => {
-      const mine = rows.filter(r => colOf(r) === k); if (!mine.length) return null;
-      const open = COLS_OPEN.has(k), shown = open ? mine : mine.slice(0, COL_LIMIT);
-      return h("section", {"aria-label": label}, h("h3", {}, label + " · " + mine.length), h("div", {class: "cgrid"}, shown.map(caseCard)),
-        mine.length > COL_LIMIT ? h("button", {class: "sec more", onclick: () => { open ? COLS_OPEN.delete(k) : COLS_OPEN.add(k); draw(); }},
-          open ? "Show fewer" : "Show " + (mine.length - COL_LIMIT) + " more") : null);
-    }).filter(Boolean));
+    const defs = COLS.map(([k, label]) => ({k, t: label, n: rows.filter(r => colOf(r) === k).length,
+      nodes: [rows.filter(r => colOf(r) === k).length ? h("div", {class: "cgrid"}, rows.filter(r => colOf(r) === k).map(caseCard)) : h("div", {class: "card empty"}, "No cases here.")]}));
+    if (!caseChosen) caseTab = (defs.find(d => d.n) || defs[0]).k;   // until the user picks one, open on a tab that has cases
+    groups.replaceChildren(...tabbed(defs, caseTab, k => { caseTab = k; caseChosen = true; }));
   }
   async function load(){
     const q = new URLSearchParams();
@@ -234,13 +241,15 @@ async function casesView(){
     summary.textContent = all.length ? [plural(all.length, "case"), att && att + " need attention", n("failed") && n("failed") + " failed",
       n("processing") && n("processing") + " being reviewed"].filter(Boolean).join(" · ") : "";
     if (filter.q) summary.textContent = rows.length + (rows.length === 1 ? " match" : " matches") + " for “" + filter.q + "” · " + summary.textContent;
-    draw();
+    const sig = JSON.stringify(rows);
+    if (sig !== lastRows) { lastRows = sig; draw(); }   // redraw only when something changed, so a focused tab is not lost
     clearInterval(timer);
     if (all.some(r => r.state === "processing")) timer = setInterval(load, 3000);
   }
   render(h("div", {class: "spread"}, h("h2", {}, "Cases"), h("a", {class: "btn", href: "#/new"}, "New case")),
     h("p", {class: "mut"}, "Precheck reads a loan application against your credit policy and flags what is missing or does not meet it."),
     summary, h("div", {class: "row top"}, search), groups);
+  lastRows = "";
   await load();
 }
 function emptyCases(filtered){
@@ -304,6 +313,118 @@ async function newCaseView(){
   render(h("h2", {}, "New case"), form);
 }
 
+/* ---- Write a policy: a step-by-step form. Every item is the user's own words; Precheck's model reads them into rules ---- */
+const WRITE_EXAMPLES = {
+  basics: {intro: "The title and who it is from. Only the title and a name to find it by are required.",
+    rows: [["Policy name", "Harbourline lending policy"], ["Title", "Unsecured Personal Loan Credit Policy"], ["Lender", "Harbourline Finance"], ["Product", "Unsecured personal loan"],
+      ["Version", "1.0"], ["Effective date", "1 September 2026"], ["Purpose and scope", "Sets out the checks completed before an application goes to credit review. It does not make the credit decision."]]},
+  definitions: {intro: "Terms your rules rely on. Say which date everything is measured from and what counts as the required months.",
+    rows: [["Submission date", "The date in the “Received on” box on page 2 of the application form."], ["Required months", "The 3 calendar months before the month of the submission date."],
+      ["Matching names", "Names match if they are the same, ignoring capitalisation and extra spaces."]]},
+  fields: {intro: "One row per field the application form must have filled in, as it is printed on the form.",
+    rows: [["Field", "Full name"], ["Field", "Date of birth"], ["Field", "Employment type · notes: permanent, contract or self-employed"], ["Field", "Applicant signature and date"]]},
+  documents: {intro: "One row per required document: a name, and what is required of it (whose it is, how recent, one per month, only when…).",
+    rows: [["Photo ID", "The applicant's own, and not expired on the submission date."], ["Payslips", "The applicant's payslip for each of the required months."],
+      ["Employment letter", "Required only if the applicant has fewer than 24 months of employment. On company letterhead, stating role and start date."]]},
+  rules: {intro: "One row per rule, written as a sentence with its numbers. Choose whether it is an eligibility rule or a verification (compare two sources) rule.",
+    rows: [["Eligibility", "The applicant is at least 21 on the submission date."], ["Eligibility", "Average net monthly pay is at least $2,000."],
+      ["Eligibility", "The loan amount is no more than 8 times average net monthly pay."], ["Verification", "The full name and date of birth on the form match the photo ID."]]}
+};
+function exampleBox(ex){
+  return h("div", {class: "example", role: "note"}, h("strong", {}, "Example"), h("p", {class: "mut", style: "margin:4px 0 8px"}, ex.intro),
+    h("table", {}, h("tbody", {}, ex.rows.map(([k, v]) => h("tr", {}, h("th", {scope: "row"}, k), h("td", {}, v))))),
+    h("small", {}, "Write it in your own words: this only shows the shape. Do not type ids such as AF-01; Precheck numbers the items."));
+}
+async function writeView(id){
+  const prev = id ? await api("/api/policies/" + encodeURIComponent(id) + "/input") : null;
+  if (prev && prev.status !== "draft") { location.hash = "#/policy/" + id; return; }
+  const inp = prev ? prev.input : {};
+  const st = {name: prev ? prev.name : "", header: Object.assign({title: "", lender: "", product: "", version_label: "", effective_date: "", purpose: ""}, inp.header),
+    definitions: (inp.definitions || []).map(x => ({...x})), form_fields: (inp.form_fields || []).map(x => ({...x})),
+    documents: (inp.documents || []).map(x => ({...x})), rules: (inp.rules || []).map(x => ({...x}))};
+  const err = h("div"), est = h("p", {class: "mut", role: "status"});
+  const payload = () => ({name: st.name, input: {header: st.header, definitions: st.definitions, form_fields: st.form_fields, documents: st.documents, rules: st.rules}});
+  let tick = 0;
+  function touch(){ clearTimeout(tick); tick = setTimeout(async () => {
+    if (cur !== STEPS.length - 1) return;
+    try { const e = await api("/api/policies/builder/estimate", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(payload())});
+      est.textContent = e.cached ? "This exact wording was read before: no model calls, no tokens." : "Reading it takes about " + e.calls + " model calls (one to turn the wording into rules, one to check the result) and a little time.";
+    } catch (x) { est.textContent = ""; } }, 400); }
+  const field = (label, key, ph) => { const i = h("input", {type: "text", id: "w-" + key, maxlength: "200", placeholder: ph || "", value: st.header[key] || "",
+      oninput: () => { st.header[key] = i.value; touch(); }}); return [h("label", {for: "w-" + key}, label), i]; };
+  // a list of rows; each row is a set of text boxes (cols: [key, placeholder, tall])
+  const list = (hint, arr, cols, blank, extra) => {
+    const box = h("div", {class: "card"}), draw = () => {
+      box.replaceChildren(h("small", {}, hint),
+        ...arr.map((row, n) => h("div", {class: "wrow"},
+          h("div", {class: "wcols"}, extra ? extra(row, touch) : null, cols.map(([k, ph, tall]) => {
+            const el = h(tall ? "textarea" : "input", {type: "text", rows: tall ? "2" : null, maxlength: "2000", placeholder: ph, "aria-label": ph, value: row[k] || "",
+              oninput: () => { row[k] = el.value; touch(); }});
+            if (tall) el.textContent = row[k] || "";
+            return el; })),
+          h("div", {class: "acts"},
+            h("button", {type: "button", class: "sec", disabled: n === 0, "aria-label": "Move up", onclick: () => { arr.splice(n - 1, 0, arr.splice(n, 1)[0]); draw(); }}, "↑"),
+            h("button", {type: "button", class: "sec", disabled: n === arr.length - 1, "aria-label": "Move down", onclick: () => { arr.splice(n + 1, 0, arr.splice(n, 1)[0]); draw(); }}, "↓"),
+            h("button", {type: "button", class: "sec", "aria-label": "Remove", onclick: () => { arr.splice(n, 1); draw(); }}, "Remove")))),
+        arr.length ? null : h("p", {class: "mut"}, "Nothing added yet. Optional: you can skip this step."),
+        h("button", {type: "button", class: "sec", onclick: () => { arr.push({...blank}); draw(); }}, "+ Add a row"));
+    };
+    draw(); return box;
+  };
+  const ruleKind = (row, t) => { const s = h("select", {"aria-label": "Rule kind", onchange: () => { row.category = s.value; t(); }},
+    h("option", {value: "eligibility", selected: row.category !== "verification"}, "Eligibility / credit"), h("option", {value: "verification", selected: row.category === "verification"}, "Verification (compare sources)")); return s; };
+  const nameIn = h("input", {type: "text", id: "w-name", maxlength: "80", placeholder: "e.g. Harbourline lending policy", value: st.name, oninput: () => { st.name = nameIn.value; }});
+  const purpose = h("textarea", {id: "w-purpose", rows: "3", maxlength: "2000", oninput: () => { st.header.purpose = purpose.value; }}); purpose.textContent = st.header.purpose;
+  const count = (a, w) => a.length ? plural(a.length, w) : "none";
+  const STEPS = [
+    {k: "basics", t: "Basics", sub: "Name and title", ex: "basics", ok: () => !st.name.trim() ? "Give the policy a name to find it by." : !st.header.title.trim() ? "Give the policy a title." : "",
+      body: () => h("div", {class: "card"}, h("label", {for: "w-name"}, "Policy name (to find it in the list)"), nameIn, field("Title", "title", "e.g. Unsecured Personal Loan Credit Policy"),
+        field("Lender", "lender"), field("Product", "product"), field("Version", "version_label", "e.g. 1.0"), field("Effective date", "effective_date", "e.g. 1 September 2026"),
+        h("label", {for: "w-purpose"}, "Purpose and scope (optional)"), purpose)},
+    {k: "definitions", t: "Definitions", sub: "Terms your rules use", ex: "definitions", ok: () => "",
+      body: () => list("Which date is the submission date, what the required months are, how names are matched.", st.definitions, [["term", "Term"], ["meaning", "Meaning, in words", true]], {term: "", meaning: ""})},
+    {k: "fields", t: "Form fields", sub: "What the form must contain", ex: "fields", ok: () => "",
+      body: () => list("One row per field of the application form.", st.form_fields, [["label", "Field as printed, e.g. Date of birth"], ["notes", "Notes (optional): what it holds, or when it applies"]], {label: "", notes: ""})},
+    {k: "documents", t: "Documents", sub: "What must be provided", ex: "documents", ok: () => "",
+      body: () => list("One row per document.", st.documents, [["name", "Document name"], ["requirement", "What is required, in words", true]], {name: "", requirement: ""})},
+    {k: "rules", t: "Rules", sub: "What is checked", ex: "rules", ok: () => st.rules.some(r => (r.text || "").trim()) || st.form_fields.length || st.documents.length ? "" : "Add at least one rule, form field or document.",
+      body: () => list("Each rule is a sentence with its numbers. You will see how it was understood before saving.", st.rules, [["text", "Rule, in words", true], ["evidence", "Documents it reads (optional)"]], {category: "eligibility", text: "", evidence: ""}, ruleKind)},
+    {k: "review", t: "Read it", sub: "Check and read the policy", ok: () => "",
+      body: () => h("div", {class: "card"}, h("h3", {style: "margin-top:0"}, st.header.title || st.name),
+        h("table", {}, h("tbody", {}, [["Definitions", count(st.definitions, "definition")], ["Form fields", count(st.form_fields, "field")], ["Documents", count(st.documents, "document")],
+          ["Rules", count(st.rules, "rule")]].map(([a, b]) => h("tr", {}, h("th", {scope: "row"}, a), h("td", {}, b))))),
+        h("p", {class: "mut"}, "Precheck will now turn your wording into checks and show you how it understood each one. Nothing can use the policy until you save it."), est)}
+  ];
+  let cur = 0, shown = false;
+  const root = h("div");
+  const go = h("button", {type: "submit"}, prev ? "Read again" : "Read policy");
+  async function submit(){
+    setErr(err); go.disabled = true; go.textContent = "Reading the policy… this can take a minute";
+    try {
+      const r = await api(prev ? "/api/policies/" + id + "/input" : "/api/policies/builder", {method: prev ? "PUT" : "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(payload())});
+      location.hash = "#/policy/" + r.id;
+    } catch (x) { setErr(err, x.message); go.disabled = false; go.textContent = prev ? "Read again" : "Read policy"; }
+  }
+  function to(n){ cur = n; shown = false; draw(); window.scrollTo(0, 0); if (cur === STEPS.length - 1) touch(); }
+  function next(){ const m = STEPS[cur].ok(); setErr(err, m); if (!m) to(cur + 1); }
+  function draw(){
+    const s = STEPS[cur], last = cur === STEPS.length - 1;
+    const exBtn = s.ex ? h("button", {type: "button", class: "sec", "aria-expanded": String(shown), onclick: () => { shown = !shown; draw(); }}, shown ? "Hide example" : "Show example") : null;
+    root.replaceChildren(...[
+      h("ol", {class: "steps", "aria-label": "Progress"}, STEPS.map((x, i) => h("li", {class: i === cur ? "now" : i < cur ? "done" : "", "aria-current": i === cur ? "step" : null},
+        h("button", {type: "button", disabled: i > cur, onclick: () => { setErr(err); to(i); }}, h("span", {class: "n"}, i < cur ? "✓" : String(i + 1)), h("span", {class: "l"}, x.t))))),
+      h("div", {class: "bar", role: "progressbar", "aria-valuemin": "1", "aria-valuemax": String(STEPS.length), "aria-valuenow": String(cur + 1)}, h("i", {style: "width:" + ((cur + 1) / STEPS.length * 100) + "%"})),
+      h("div", {class: "spread", style: "margin-top:14px"}, h("h3", {style: "margin:0"}, "Step " + (cur + 1) + " of " + STEPS.length + ": " + s.t), exBtn),
+      h("p", {class: "mut", style: "margin:2px 0 10px"}, s.sub), shown ? exampleBox(WRITE_EXAMPLES[s.ex]) : null, s.body(), err,
+      h("div", {class: "row"}, cur > 0 ? h("button", {type: "button", class: "sec", onclick: () => { setErr(err); to(cur - 1); }}, "Back") : h("a", {class: "btn sec", href: prev ? "#/policy/" + id : "#/policies"}, "Cancel"),
+        last ? go : h("button", {type: "button", onclick: next}, "Next: " + STEPS[cur + 1].t))].filter(Boolean));
+  }
+  render(h("p", {class: "crumb"}, h("a", {href: "#/policies"}, "← Policies")), h("h2", {}, prev ? "Edit policy wording" : "Write a policy"),
+    h("p", {class: "mut"}, "Nothing is fixed in advance: type the rules your policy has, step by step. Precheck reads them into checks, shows how it understood each one, and you save only when it looks right."),
+    h("form", {onsubmit: e => { e.preventDefault(); if (cur === STEPS.length - 1) submit(); else next(); }}, root));
+  draw();
+}
+
 /* ---- Policies ---- */
 async function policiesView(){
   const rows = await api("/api/policies"), err = h("div");
@@ -327,11 +448,12 @@ async function policiesView(){
     h("div", {class: "meta"}, h("span", {}, plural(p.rule_count, "rule")), p.effective && h("span", {}, "Effective " + p.effective),
       h("span", {}, p.in_use ? "Used by " + plural(p.in_use, "case") : "Not used yet"), h("span", {}, p.usage.input + p.usage.output ? "Reading it: " + tokens(p.usage) : "Reading it: no tokens used (earlier reading reused)"), h("span", {}, "Added " + when(p.created))));
   render(h("div", {class: "spread"}, h("h2", {}, "Policies"),
-      h("button", {onclick: () => { form.hidden = !form.hidden; if (!form.hidden) name.focus(); }}, "Add policy")),
+      h("div", {class: "acts"}, h("a", {class: "btn sec", href: "#/write"}, "Write a policy"),
+        h("button", {onclick: () => { form.hidden = !form.hidden; if (!form.hidden) name.focus(); }}, "Upload a PDF"))),
     h("div", {style: "margin-top:12px"}, form),
     drafts.length ? [h("h3", {}, "Drafts to check · " + drafts.length), ...drafts.map(card)] : null,
     saved.length ? [h("h3", {}, "Saved · " + saved.length), ...saved.map(card)] : null,
-    !rows.length ? h("div", {class: "card empty"}, "No policies yet. Add one above.") : null);
+    !rows.length ? h("div", {class: "card empty"}, "No policies yet. Upload a PDF, or ", h("a", {href: "#/write"}, "write one here"), ".") : null);
 }
 
 async function policyView(id){
@@ -341,10 +463,13 @@ async function policyView(id){
   const publish = h("button", {onclick: () => { if ((p.flagged_rules || []).length && !confirm("These rules were flagged for a closer look: " + p.flagged_rules.join(", ") + ". Save the policy anyway?")) return;
     act(async () => { await api("/api/policies/" + id + "/publish", {method: "POST"}); location.hash = "#/policies"; }); }}, "Looks right, save policy");
   const discard = h("button", {class: "sec", onclick: () => act(async () => { await api("/api/policies/" + id, {method: "DELETE"}); location.hash = "#/policies"; })}, "Discard");
+  const built = p.source === "builder";
   const bar = draft ? h("div", {class: "savebar"}, h("strong", {}, "This is how the policy was read."),
-      h("span", {class: "mut"}, "Check that the rules match your document. Nothing can use it until it is saved."), h("span", {class: "acts"}, discard, publish)) :
+      h("span", {class: "mut"}, "Check that the rules match your " + (built ? "wording" : "document") + ". Nothing can use it until it is saved."),
+      h("span", {class: "acts"}, built ? h("a", {class: "btn sec", href: "#/write/" + id}, "Edit wording") : null, discard, publish)) :
     h("div", {class: "acts", style: "margin:12px 0"},
-      h("a", {class: "btn sec", href: "/api/policies/" + id + "/pdf", target: "_blank", rel: "noopener"}, "View original PDF"),
+      h("a", {class: "btn sec", href: "/api/policies/" + id + "/pdf", target: "_blank", rel: "noopener"}, built ? "View policy document" : "View original PDF"),
+      built ? h("button", {class: "sec", onclick: () => act(async () => { location.hash = "#/policy/" + (await api("/api/policies/" + id + "/edit", {method: "POST"})).id; })}, "Edit as new version") : null,
       h("button", {class: "danger", disabled: p.in_use > 0, title: p.in_use ? "Used by cases" : "",
         onclick: () => { if (confirm("Delete " + polName(p) + " permanently?")) act(async () => { await api("/api/policies/" + id, {method: "DELETE"}); location.hash = "#/policies"; }); }}, "Delete"),
       p.in_use ? h("small", {}, "Used by " + plural(p.in_use, "case") + ", so it cannot be deleted.") : null);

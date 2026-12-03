@@ -13,7 +13,7 @@ import uuid
 from pathlib import Path
 
 from precheck.agents.policy import policy_hash, policy_text
-from precheck.core import expr as X, usage
+from precheck.core import expr as X, policy_input as PI, usage
 from precheck.core.llm import Ledger
 from precheck.core.policy_spec import PolicySpec
 
@@ -196,3 +196,121 @@ def describe(policy_id: str) -> dict:
         "changes": (lambda prev: {"since_version": prev["version"], "since_id": prev["id"], **{"diff": _diff(spec(prev["id"]), sp)}}
                     if prev else None)(previous_version(policy_id)),
     }
+
+
+# ---- policies written in the app (see core/policy_input.py) ----
+
+def _prepare(inp) -> tuple["PI.PolicyInput", str, str]:
+    """Validated input with ids assigned, the text the compiler reads, and its hash."""
+    try:
+        p = PI.assign_ids(PI.validate(PI.PolicyInput.model_validate(inp) if not isinstance(inp, PI.PolicyInput) else inp.model_copy(deep=True)))
+    except PI.InputError as e:
+        raise PolicyError(str(e))
+    except ValueError as e:
+        raise PolicyError("The policy could not be read: " + str(e).splitlines()[0])
+    text = PI.to_text(p)
+    return p, text, policy_hash(text)
+
+
+def estimate(inp, cache_dir: Path | None = None) -> dict:
+    """What compiling this input will cost: 0 calls when the same wording was compiled before, else a read and a check."""
+    from precheck.agents.policy import CACHE_DIR
+    _, _, h = _prepare(inp)
+    cached = ((cache_dir or CACHE_DIR) / f"{h}.json").exists()
+    return {"cached": cached, "calls": 0 if cached else 2}
+
+
+def _write_built(d: Path, p, text: str, h: str, sp: PolicySpec, ledger: Ledger, keep_events: list | None = None) -> None:
+    _write_json(d / "input.json", p.model_dump())
+    (d / "policy.pdf").write_bytes(PI.to_pdf(p))
+    _write_json(d / "spec.json", json.loads(sp.model_dump_json()))
+    usage.write_policy(d, (keep_events or []) + ledger.events, ledger.reused, ledger.saved, ledger.saved_unknown)
+
+
+def create_from_input(inp, name: str, compile_fn) -> dict:
+    """Store a policy written in the app as a draft. `compile_fn(text, ledger) -> PolicySpec` may raise (nothing is kept)."""
+    name = " ".join((name or "").split())[:80]
+    if not name:
+        raise PolicyError("Give the policy a name")
+    p, text, h = _prepare(inp)
+    for m in list_policies("published"):
+        if m.get("sha") == h:
+            raise PolicyError(f"This policy is already saved as '{m['name']}' version {m['version']}", 409)
+    pid = "pl-" + uuid.uuid4().hex[:8]
+    d = ROOT / pid
+    d.mkdir(parents=True)
+    try:
+        ledger = Ledger()
+        try:
+            sp = compile_fn(text, ledger)
+        except PolicyError:
+            raise
+        except Exception as e:
+            raise PolicyError(f"The policy could not be turned into rules: {e}", 422)
+        _write_built(d, p, text, h, sp, ledger)
+        m = {"id": pid, "name": name, "version": None, "policy_version": sp.policy_version, "effective": sp.effective,
+             "status": "draft", "sha": h, "created": time.time(), "published": None, "rule_count": len(sp.rules), "source": "builder"}
+        _write_json(d / "meta.json", m)
+        return _summary(m)
+    except BaseException:
+        shutil.rmtree(d, ignore_errors=True)
+        raise
+
+
+def input_of(policy_id: str) -> dict:
+    d = _dir(policy_id)
+    if not (d / "input.json").exists():
+        raise PolicyError("This policy was uploaded as a PDF; only a policy written in the app can be edited", 409)
+    return {"name": meta(policy_id)["name"], "status": meta(policy_id)["status"], "input": json.loads((d / "input.json").read_text())}
+
+
+def update_input(policy_id: str, inp, compile_fn, name: str | None = None) -> dict:
+    """Replace a draft's wording and read it again. A saved policy never changes: edit it as a new version instead."""
+    d = _dir(policy_id)
+    m = json.loads((d / "meta.json").read_text())
+    if m["status"] == "published":
+        raise PolicyError("A saved policy cannot be changed; edit it as a new version", 409)
+    input_of(policy_id)
+    p, text, h = _prepare(inp)
+    for x in list_policies("published"):
+        if x.get("sha") == h:
+            raise PolicyError(f"This policy is already saved as '{x['name']}' version {x['version']}", 409)
+    ledger = Ledger()
+    try:
+        sp = compile_fn(text, ledger)
+    except PolicyError:
+        raise
+    except Exception as e:
+        raise PolicyError(f"The policy could not be turned into rules: {e}", 422)
+    try:
+        before = json.loads((d / "usage.json").read_text()).get("events", [])
+    except (OSError, ValueError):
+        before = []
+    _write_built(d, p, text, h, sp, ledger, before)
+    new_name = " ".join((name or "").split())[:80]
+    m.update(name=new_name or m["name"], policy_version=sp.policy_version, effective=sp.effective, sha=h, rule_count=len(sp.rules))
+    _write_json(d / "meta.json", m)
+    return _summary(m)
+
+
+def clone_to_draft(policy_id: str, compile_fn) -> dict:
+    """A saved policy written in the app becomes a new draft with the same wording and name (the next version when saved)."""
+    cur = input_of(policy_id)
+    pid = "pl-" + uuid.uuid4().hex[:8]
+    p, text, h = _prepare(cur["input"])
+    d = ROOT / pid
+    d.mkdir(parents=True)
+    try:
+        ledger = Ledger()
+        sp = compile_fn(text, ledger)   # cached by the same wording, so no model call
+        _write_built(d, p, text, h, sp, ledger)
+        m = {"id": pid, "name": cur["name"], "version": None, "policy_version": sp.policy_version, "effective": sp.effective,
+             "status": "draft", "sha": h, "created": time.time(), "published": None, "rule_count": len(sp.rules), "source": "builder"}
+        _write_json(d / "meta.json", m)
+        return _summary(m)
+    except PolicyError:
+        shutil.rmtree(d, ignore_errors=True)
+        raise
+    except BaseException as e:
+        shutil.rmtree(d, ignore_errors=True)
+        raise PolicyError(f"The policy could not be turned into rules: {e}", 422)
