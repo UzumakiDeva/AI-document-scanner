@@ -36,7 +36,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .err{border:1px solid var(--ink);border-left-width:4px;background:#fff;border-radius:var(--r);padding:10px 14px;margin-top:12px;font-weight:500}
 .badge{display:inline-flex;gap:6px;align-items:center;padding:1px 10px;border-radius:99px;border:1px solid var(--line);font-size:13px;white-space:nowrap;color:var(--fg);background:#fff}
 .badge::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--ink);flex:none}
-.badge.ok::before{background:transparent;border:1.5px solid var(--ink)}
+.badge.ok{font-weight:600}.badge.ok::before{background:transparent;border:1.5px solid var(--ink)}
 .badge.warn{border-color:var(--ink);font-weight:600}.badge.warn::before{border-radius:0;clip-path:polygon(50% 0,100% 100%,0 100%);width:9px;height:8px}
 .badge.bad{background:var(--ink);color:#fff;border-color:var(--ink);font-weight:600}.badge.bad::before{background:#fff}
 div.badge{white-space:normal;border-radius:var(--r)}
@@ -52,7 +52,7 @@ ul.files{list-style:none;padding:0;margin:10px 0 0}ul.files li{display:flex;just
 ul.files li:first-child{border-top:0}ul.files button{padding:2px 12px;font-size:14px}
 table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:left;padding:10px 8px;border-top:1px solid var(--line);vertical-align:top}
 tbody tr:first-child td{border-top:0}th{font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.05em;font-weight:600;border-top:0}
-.code{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--mut);white-space:nowrap}
+.code{font:13px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--mut);white-space:nowrap}
 ol.steps{list-style:none;padding:0;margin:8px 0}ol.steps li{padding:5px 0;color:var(--mut)}ol.steps li.done{color:var(--fg)}ol.steps li.now{color:var(--fg);font-weight:600}
 iframe{width:100%;height:78vh;border:1px solid var(--line);border-radius:var(--r);background:#fff}
 .empty{text-align:center;color:var(--mut);padding:36px 10px}
@@ -72,7 +72,7 @@ details.menu{position:relative}details.menu>summary{list-style:none;cursor:point
 .pop{position:absolute;right:0;top:calc(100% + 6px);z-index:8;background:#fff;border-radius:14px;box-shadow:0 8px 28px rgba(0,0,0,.18);padding:8px;min-width:250px}
 .pop .pl{padding:4px 8px 8px;border-bottom:1px solid var(--line);margin-bottom:6px}.pop .pl label{margin:0 0 4px;font-size:12px;color:var(--mut);font-weight:600}
 .pop .mi,.pop .mi:hover:not(:disabled){text-decoration:none;display:block;width:100%;text-align:left;background:transparent;color:var(--fg);border:0;border-radius:8px;padding:7px 10px;font-weight:500;font-size:14px;box-shadow:none}
-.pop .mi:hover:not(:disabled){background:var(--hover)}.pop .mi.del{text-decoration:underline;text-underline-offset:3px}
+.pop .mi:hover:not(:disabled){background:var(--hover)}.pop .mi.del{text-decoration:underline;text-underline-offset:3px;margin-top:6px;border-top:1px solid var(--line);border-radius:0 0 8px 8px;padding-top:10px}
 details.fold{background:var(--card);border-radius:var(--rb);box-shadow:var(--shadow);padding:6px 20px;margin-bottom:12px}
 details.fold>summary{font-weight:600;padding:8px 0;margin:0}details.fold[open]>summary{margin-bottom:6px}
 .fold .card{box-shadow:none;padding:0;margin:0 0 8px;border-radius:0}.fold .card>h3:first-child{display:none}
@@ -98,7 +98,8 @@ input[type=file]::file-selector-button{font:inherit;font-weight:600;font-size:14
 input[type=file]::file-selector-button:hover{border-color:var(--ink);background:var(--hover)}
 .tabs button.tab:focus-visible,[role=tabpanel]:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 [hidden]{display:none!important}
-@media (max-width:600px){main{padding:16px 12px}header{padding:12px 16px}header .note{display:none}th:nth-child(n+3),td:nth-child(n+3){display:none}}
+li.doc button.danger{border-color:transparent;background:none;text-decoration:underline;text-underline-offset:3px;color:var(--mut)}li.doc .row{gap:14px}
+@media (max-width:600px){a.src,.ws-head .crumb a{display:inline-block;padding:10px 0}.ws-head h2{font-size:20px;overflow-wrap:anywhere}.tabs{flex-wrap:nowrap;overflow-x:auto;gap:18px}.tabs button.tab{white-space:nowrap}.ws-head .row>*{flex:1 1 auto}main{padding:16px 12px}header{padding:12px 16px}header .note{display:none}table{font-size:13px}th,td{padding:8px 4px}}
 </style>
 </head>
 <body>
@@ -154,11 +155,11 @@ function usageText(u){
   return plural(u.calls, "call") + (u.failed ? " (" + u.failed + " failed)" : "") + " · " + num(u.input) + " in · " + num(u.output) + " out · " + num(u.cache_read + u.cache_creation) + " cached" + (re ? " · " + re : "");
 }
 function usageTable(u){
-  const rows = (grp, label) => Object.entries(u[grp] || {}).map(([k, t]) => h("tr", {}, h("td", {}, label + " " + k), h("td", {}, num(t.calls)), h("td", {}, num(t.input)),
+  const rows = (grp, label) => Object.entries(u[grp] || {}).map(([k, t]) => h("tr", {}, h("td", {}, label + " " + (grp === "by_stage" ? (STEPS.find(x => x[0] === k) || [0, {policy_check: "Checking the rules", explain: "Writing the explanations"}[k] || k.replace(/_/g, " ")])[1] : k)), h("td", {}, num(t.calls)), h("td", {}, num(t.input)),
     h("td", {}, num(t.output)), h("td", {}, num(t.cache_read + t.cache_creation))));
-  return h("table", {}, h("thead", {}, h("tr", {}, ["", "Calls", "In", "Out", "Cached"].map(x => h("th", {}, x)))),
+  return h("table", {}, h("thead", {}, h("tr", {}, ["", "Calls", "Tokens in", "Tokens out", "Reused"].map(x => h("th", {}, x)))),
     h("tbody", {}, h("tr", {}, h("td", {}, h("strong", {}, "Total")), h("td", {}, num(u.calls)), h("td", {}, num(u.input)), h("td", {}, num(u.output)), h("td", {}, num(u.cache_read + u.cache_creation))),
-      rows("by_model", "Model"), rows("by_stage", "Stage")));
+      rows("by_model", "Model"), rows("by_stage", "Step")));
 }
 const polName = p => p.name + (p.version ? " v" + p.version : "");
 
@@ -169,7 +170,9 @@ function route(){
   document.getElementById("nav-policies").className = ["policies", "policy"].includes(parts[0]) ? "on" : "";
   document.getElementById("nav-usage").className = parts[0] === "usage" ? "on" : "";
   const go = {"": casesView, new: newCaseView, case: caseView, policies: policiesView, policy: policyView, usage: usageView}[parts[0]];
-  (go || casesView)(parts[1]).catch(e => render(errBox(e.message), h("p", {}, h("a", {href: "#/"}, "← Back to cases"))));
+  const back = ["policies", "policy"].includes(parts[0]) ? ["#/policies", "← Back to policies"] : ["#/", "← Back to cases"];
+  if (parts[0] === "case" || parts[0] === "policy") render(h("p", {class: "mut", role: "status"}, "Loading…"));
+  (go || casesView)(parts[1]).catch(e => render(h("h2", {}, "We couldn't open that page"), h("p", {class: "mut"}, "It may have been deleted, or the link may be wrong."), errBox(e.message), h("p", {}, h("a", {href: back[0]}, back[1]))));
 }
 window.addEventListener("hashchange", route);
 
@@ -221,11 +224,13 @@ async function casesView(){
     const n = s => all.filter(r => r.state === s).length, att = all.filter(r => r.needs_attention).length;
     summary.textContent = all.length ? [plural(all.length, "case"), att && att + " need attention", n("failed") && n("failed") + " failed",
       n("processing") && n("processing") + " being reviewed"].filter(Boolean).join(" · ") : "";
+    if (filter.q) summary.textContent = rows.length + (rows.length === 1 ? " match" : " matches") + " for “" + filter.q + "” · " + summary.textContent;
     draw();
     clearInterval(timer);
     if (all.some(r => r.state === "processing")) timer = setInterval(load, 3000);
   }
   render(h("div", {class: "spread"}, h("h2", {}, "Cases"), h("a", {class: "btn", href: "#/new"}, "New case")),
+    h("p", {class: "mut"}, "Precheck reads a loan application against your credit policy and flags what is missing or does not meet it."),
     summary, h("div", {class: "row top"}, search), groups);
   await load();
 }
@@ -253,7 +258,7 @@ async function newCaseView(){
   const pols = await api("/api/policies?status=published");
   let picked = [];
   const name = h("input", {type: "text", id: "cname", maxlength: "100", required: true, placeholder: "e.g. Hartley – car loan"});
-  const sel = h("select", {id: "cpol"}, pols.map(p => h("option", {value: p.id}, polName(p))));
+  const sel = h("select", {id: "cpol", required: true}, h("option", {value: "", disabled: true, selected: pols.length > 1}, "Choose a policy…"), pols.map(p => h("option", {value: p.id, selected: pols.length === 1}, polName(p))));
   const list = h("ul", {class: "files"}), err = h("div"), go = h("button", {type: "submit"}, "Start review");
   const input = h("input", {type: "file", accept: "application/pdf", multiple: true, hidden: true, onchange: e => { add(e.target.files); e.target.value = ""; }});
   const drop = h("div", {class: "drop", tabindex: "0", role: "button", "aria-label": "Add PDF files",
@@ -297,7 +302,7 @@ async function policiesView(){
   const file = h("input", {type: "file", accept: "application/pdf", required: true, id: "pfile"});
   const go = h("button", {type: "submit"}, "Read policy");
   const form = h("form", {class: "card", hidden: rows.length > 0, onsubmit: async e => {
-    e.preventDefault(); setErr(err); go.disabled = true; go.textContent = "Reading the policy… this can take a minute";
+    e.preventDefault(); setErr(err); go.disabled = true; go.textContent = "Step 1 of 3: reading the policy… this can take a minute";
     try {
       const fd = new FormData(); fd.append("name", name.value); fd.append("file", file.files[0]);
       location.hash = "#/policy/" + (await api("/api/policies", {method: "POST", body: fd})).id;
@@ -305,13 +310,13 @@ async function policiesView(){
   }}, h("h3", {style: "margin-top:0"}, "Add a policy"),
     h("small", {}, "Upload once. You will see the rules it contains and check them before it is saved. To change a policy, add the revised file under the same name; it becomes the next version."),
     h("label", {for: "pname"}, "Policy name"), name, h("label", {for: "pfile"}, "Policy PDF"), file,
-    h("div", {class: "row"}, go, rows.length ? h("button", {type: "button", class: "sec", onclick: () => { form.hidden = true; }}, "Cancel") : null), err);
+    h("small", {}, "Three steps: Precheck reads the PDF, turns it into rules, then shows them for you to check and save. Nothing is used until you save."), h("div", {class: "row"}, go, rows.length ? h("button", {type: "button", class: "sec", onclick: () => { form.hidden = true; }}, "Cancel") : null), err);
   const drafts = rows.filter(p => p.status === "draft"), saved = rows.filter(p => p.status !== "draft");
   const card = p => h("a", {class: "card item", href: "#/policy/" + p.id},
     h("div", {class: "spread"}, h("span", {class: "title"}, polName(p)),
       p.status === "draft" ? h("span", {class: "badge warn"}, "Draft: check and save") : h("span", {class: "badge ok"}, "Saved")),
     h("div", {class: "meta"}, h("span", {}, plural(p.rule_count, "rule")), p.effective && h("span", {}, "Effective " + p.effective),
-      h("span", {}, p.in_use ? "Used by " + plural(p.in_use, "case") : "Not used yet"), h("span", {}, "Reading it: " + tokens(p.usage)), h("span", {}, "Added " + when(p.created))));
+      h("span", {}, p.in_use ? "Used by " + plural(p.in_use, "case") : "Not used yet"), h("span", {}, p.usage.input + p.usage.output ? "Reading it: " + tokens(p.usage) : "Reading it: no tokens used (earlier reading reused)"), h("span", {}, "Added " + when(p.created))));
   render(h("div", {class: "spread"}, h("h2", {}, "Policies"),
       h("button", {onclick: () => { form.hidden = !form.hidden; if (!form.hidden) name.focus(); }}, "Add policy")),
     h("div", {style: "margin-top:12px"}, form),
@@ -336,7 +341,7 @@ async function policyView(id){
       p.in_use ? h("small", {}, "Used by " + plural(p.in_use, "case") + ", so it cannot be deleted.") : null);
   const rule = r => h("div", {class: "rule"}, h("span", {class: "code id"}, r.id), h("div", {},
     h("div", {}, r.text),
-    r.checkable && r.restatement && h("div", {class: "rd"}, "Read as: ", h("em", {}, r.restatement)),
+    r.checkable && r.restatement && h("div", {class: "rd"}, "Read as: ", h("em", {}, r.restatement.replace(/\b(months|years|days) \((months|years|days)\)/g, "$1").replace(/\((months|years|days)\)/g, "$1"))),
     !r.checkable && h("div", {class: "badge warn flag"}, "Cannot be checked automatically: will always go to a person" + (r.note ? " (" + r.note + ")" : "")),
     r.review_note && h("div", {class: "badge warn flag"}, "Check this reading: " + r.review_note),
     r.sensitive && h("div", {class: "badge warn flag"}, "Uses a third party's or a protected attribute: confirm the policy really asks for it"),
@@ -373,13 +378,13 @@ async function policyView(id){
 async function usageView(){
   const o = await api("/api/usage");
   const rowOf = (name, sub, u, href) => h("tr", {}, h("td", {}, h("a", {href}, name), sub ? h("div", {class: "mut"}, sub) : null), h("td", {}, num(u.calls)), h("td", {}, num(u.input)), h("td", {}, num(u.output)), h("td", {}, num(u.cache_read + u.cache_creation)));
-  const head = ["", "Calls", "In", "Out", "Cached"].map(x => h("th", {}, x));
+  const head = ["", "Calls", "Tokens in", "Tokens out", "Reused"].map(x => h("th", {}, x));
   render(h("h2", {}, "Token usage"),
     h("p", {class: "mut"}, "Tokens only. Usage belongs to its policy or case and is removed when that item is deleted."),
     h("div", {class: "card"}, h("div", {class: "spread"}, h("span", {}, h("strong", {}, "Reading policies: "), tokens(o.policies_total)),
       h("span", {}, h("strong", {}, "Reviewing cases: "), tokens(o.cases_total)), h("span", {}, h("strong", {}, "Everything: "), tokens(o.total))),
       o.total.reused ? h("div", {class: "mut", style: "margin-top:6px"}, "Reuse: " + plural(o.total.reused, "reading") + " served from earlier work, " + savedText(o.total) + ".") : null),
-    h("h3", {}, "By model and stage"), h("div", {class: "card"}, usageTable(o.total)),
+    h("p", {class: "mut"}, "Tokens in is what the model read, tokens out is what it wrote. Reused is read from an earlier cache at a lower cost."), h("h3", {}, "By model and step"), h("div", {class: "card"}, usageTable(o.total)),
     h("h3", {}, "Policies (" + o.policies.length + ")"),
     o.policies.length ? h("div", {class: "card"}, h("table", {}, h("thead", {}, h("tr", {}, head)), h("tbody", {}, o.policies.map(p => rowOf(polName(p), p.status === "draft" ? "Draft" : "", p.usage, "#/policy/" + p.id))))) : h("div", {class: "card empty"}, "No policies."),
     h("h3", {}, "Cases (" + o.cases.length + ")"),
@@ -605,7 +610,7 @@ async function caseView(id){
   closeViewer();
   const head = h("div"), body = h("div");
   let pols = null, tab = "findings";
-  const reload = () => draw().catch(e => { head.replaceChildren(); body.replaceChildren(errBox(e.message), h("p", {}, h("a", {href: "#/"}, "← Back to cases"))); });
+  const reload = () => draw().catch(e => { head.replaceChildren(); body.replaceChildren(h("h2", {}, "We couldn't open that case"), h("p", {class: "mut"}, "It may have been deleted, or the link may be wrong."), errBox(e.message), h("p", {}, h("a", {href: "#/"}, "← Back to cases"))); });
   async function act(fn, errBoxEl){ setErr(errBoxEl); try { await fn(); await reload(); } catch (x) { setErr(errBoxEl, x.message); } }
 
   async function draw(){
@@ -703,9 +708,9 @@ async function caseView(id){
     /* documents */
     const rows = docs.map(d => {
       const rv = d.review;
-      const info = rv ? [DOC_TYPES[rv.type] || rv.type, rv.belongs_to === "someone_else" ? "belongs to someone else" : null,
+      const info = rv ? [DOC_TYPES[rv.type] || rv.type, rv.belongs_to === "someone_else" ? "belongs to a different person" : null,
         rv.relevant === "no" ? "not relevant" : null, rv.legible !== "yes" ? "legibility: " + rv.legible : null,
-        rv.complete === "pages_missing" ? "pages missing" : null, rv.duplicate_of ? "duplicate of " + rv.duplicate_of : null, rv.date_or_period].filter(Boolean).join(" · ") : "Not reviewed yet";
+        rv.complete === "pages_missing" ? "pages missing" : null, rv.duplicate_of ? "duplicate of " + rv.duplicate_of : null, rv.date_or_period ? "dated " + rv.date_or_period : null].filter(Boolean).join(" · ") : "Not reviewed yet";
       return h("li", {class: "doc"}, h("div", {class: "grow"}, h("div", {}, h("strong", {}, d.name)),
         h("div", {class: "mut"}, info + (d.pages ? " · " + plural(d.pages, "page") : "")),
         d.cited_pages.length ? h("div", {class: "mut"}, "Cited on page " + d.cited_pages.join(", ")) : null),

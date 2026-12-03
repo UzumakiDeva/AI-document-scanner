@@ -11,7 +11,7 @@ from pathlib import Path
 TYPE = {"application_form": "Application form", "photo_id": "Photo ID", "proof_of_address": "Proof of address",
         "payslip": "Payslip", "bank_statement": "Bank statement", "employment_letter": "Employment letter",
         "other": "Other", "undetermined": "Could not decide"}
-RES = {"satisfied": ("✓", "Satisfied", "ok"), "not_satisfied": ("✗", "Not satisfied", "bad"),
+RES = {"satisfied": ("✓", "Met", "ok"), "not_satisfied": ("✗", "Not met", "bad"),
        "needs_review": ("?", "Needs review", "warn")}
 RDS = {"present": ("✓", "Present", "ok"), "missing": ("✗", "Missing", "bad"), "out_of_date": ("✗", "Out of date", "bad"),
        "incomplete": ("!", "Incomplete", "warn"), "not_required": ("–", "Not required", "mute")}
