@@ -119,6 +119,19 @@ input:focus-visible,select:focus-visible{outline-color:var(--acc);border-color:v
 button:focus-visible,.btn:focus-visible,.tabs button.tab:focus-visible,[role=tabpanel]:focus-visible{outline-color:var(--acc)}
 .tabs button.tab.on,.tabs button.tab.on:hover:not(:disabled){color:var(--acc);border-bottom-color:var(--acc)}
 .tabs i{background:var(--acc)}.badge.ok{color:var(--acc)}.badge.ok::before{border-color:var(--acc)}
+/* select: the open list matches the theme where the browser supports styling it (Chromium 135+); other browsers keep their native list */
+@supports (appearance: base-select){
+  select,select::picker(select){appearance:base-select}
+  select{background-image:none;padding:10px 14px 10px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+  select::picker-icon{content:"";width:12px;height:8px;flex:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%2318181b' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;transition:transform .15s}
+  select:open::picker-icon{transform:rotate(180deg)}
+  select::picker(select){margin-top:6px;padding:6px;border:1px solid var(--line);border-radius:var(--rb);background:var(--bg);box-shadow:var(--shadow),0 8px 24px rgba(0,0,0,.10);max-height:320px}
+  select option{display:flex;align-items:center;gap:8px;padding:8px 14px;border-radius:10px;font:inherit;font-size:15px;color:var(--fg);cursor:pointer}
+  select option:hover,select option:focus-visible{background:var(--hover);outline:0}
+  select option:checked{background:var(--acc);color:#fff;font-weight:600}
+  select option::checkmark{display:none}
+  select option:disabled,select option:disabled:checked{background:none;color:var(--mut);font-weight:400;cursor:default}
+}
 </style>
 </head>
 <body>
