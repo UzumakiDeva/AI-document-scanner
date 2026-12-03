@@ -81,14 +81,13 @@ def check_reason(text, sheet: dict) -> str | None:
     return None
 
 
-def fact_sheet(rd, req, reviews, sub, sel_rule: str) -> dict:
+def fact_sheet(rd, req, reviews, sub, sel_rule: str, date_meaning: str = "document date") -> dict:
     """Structured facts only: enums, dates, file names. No document text, issuers or personal data."""
     cand = [r.result for r in reviews if r.result.type == rd.doc_type]
     return {
         "id": req.id, "document": rd.name, "requirement": rd.requirement, "status": req.status,
         "system_finding": req.reason, "submission_date": sub.isoformat() if sub else None,
-        "date_meaning": {"photo_id": "expiry date", "payslip": "pay month", "bank_statement": "statement month"}
-        .get(rd.doc_type, "document date"),
+        "date_meaning": date_meaning,
         "how_files_are_chosen": sel_rule, "satisfied_by": list(req.satisfied_by),
         "files": [{"file": c.file, "date": c.date_or_period, "legible": c.legible, "complete": c.complete,
                    "belongs_to": c.belongs_to, "relevant": c.relevant, "duplicate_of": c.duplicate_of}
@@ -102,13 +101,18 @@ def explain(spec, reviews, required, sub, ledger, llm) -> tuple[list, list[str]]
     if not todo or llm is None:
         return required, []
     by_id = {rd.id: rd for rd in spec.required_documents}
+    types = {t.id: t for t in (spec.all_doc_types() if hasattr(spec, "all_doc_types") else [])}
     sel = {"single": "one document: the non-duplicate, relevant file with the latest date",
            "monthly": "one file per required month; duplicates ignored"}
     sheets = {}
     for r in todo:
         rd = by_id[r.id]
-        monthly = rd.doc_type in ("payslip", "bank_statement")
-        sheets[r.id] = fact_sheet(rd, r, reviews, sub, sel["monthly" if monthly else "single"])
+        dt = types.get(rd.doc_type)
+        monthly = getattr(rd, "per_required_month", None)
+        if monthly is None:
+            monthly = bool(dt and dt.periodic)
+        sheets[r.id] = fact_sheet(rd, r, reviews, sub, sel["monthly" if monthly else "single"],
+                                  dt.date_meaning if dt else "document date")
     user = "Fact sheets (JSON):\n" + json.dumps(list(sheets.values()), indent=1)
     key = CACHE / (hashlib.sha256((MODEL_FAST + SYSTEM + user).encode()).hexdigest()[:32] + ".json")
     raw = None

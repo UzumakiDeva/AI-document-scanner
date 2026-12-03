@@ -15,7 +15,6 @@ from precheck.core.policy_spec import ExtraDocument, ExtraField, PolicySpec
 
 _lock = threading.Lock()
 XF_RE = re.compile(r"^XF-[0-9]{2,}$")
-DOC_TYPES = ("application_form", "photo_id", "proof_of_address", "payslip", "bank_statement", "employment_letter")
 # never offered for collection: protected characteristics (the extraction prompt also forbids reading them)
 SENSITIVE = re.compile(r"\b(" +  # personal characteristics
                        r"gender|sex|race|racial|ethnic\w*|religion|religious|nationality|citizenship|" +  # personal characteristics
@@ -50,7 +49,7 @@ def add_field(policy_id: str, label: str, doc_type: str, description: str = "", 
     label = " ".join((label or "").split())[:60]
     if not label:
         raise lib.PolicyError("Give the field a name")
-    if doc_type not in DOC_TYPES:
+    if doc_type not in {t.id for t in lib.spec(policy_id).doc_types}:
         raise lib.PolicyError("Unknown document type")
     if SENSITIVE.search(label):
         raise lib.PolicyError("This field is a protected characteristic and is not collected")

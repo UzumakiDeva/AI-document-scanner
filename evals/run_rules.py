@@ -35,6 +35,8 @@ def main(packs):
             cited = {(v.source.file, v.source.page) for v in g.values}
             for v in k["values"]:
                 src_tot += 1; src_ok += (v["source"]["file"], v["source"]["page"]) in cited
+                if (v["source"]["file"], v["source"]["page"]) not in cited:
+                    print("  source not cited", pk, k["rule_id"], v["name"], v["source"])
     print(f"policy_results {ok}/{tot}  sources cited {src_ok}/{src_tot}  confident_wrong={wrong}")
 
 

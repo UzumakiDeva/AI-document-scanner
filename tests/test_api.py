@@ -5,6 +5,7 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
+from tests.support.model import models
 from precheck.agents import orchestrator
 from precheck.api import app as appmod
 from precheck.core import case_store as cs
@@ -23,7 +24,7 @@ def scan(**kw):
 
 
 def good_runner(pack, *, case_id, spec, out):
-    return orchestrator.run_case(pack, None, case_id=case_id, spec=spec, out=out, vision=scan, llm=lambda **k: {})
+    return orchestrator.run_case(pack, None, case_id=case_id, spec=spec, out=out, **models(scan))
 
 
 def dead(**k):

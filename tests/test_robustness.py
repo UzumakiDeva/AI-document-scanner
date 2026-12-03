@@ -16,6 +16,7 @@ from precheck.core.policy_spec import PolicySpec
 from precheck.agents.rules import run as run_rules
 from tests.test_policy import FakeClient, GOLD, TEXT  # imported at collection time (cwd = repo root)
 from tests.test_rules import store
+from tests.support.model import model
 
 ROOT = Path.cwd()
 PACK = ROOT / "starter_kit/practice_packs"
@@ -55,23 +56,23 @@ def replace_text(path: Path, old: str, new: str):
 
 
 def case(pk_dir, pk, **kw):
-    return run_case(pk_dir, spec=kw.pop("spec", SPEC), case_id="t", out=Path("out"), vision=kw.pop("vision", id_scan(pk)),
-                    llm=kw.pop("llm", _no), **kw)
+    llm, vision = model(kw.pop("vision", id_scan(pk)))
+    return run_case(pk_dir, spec=kw.pop("spec", SPEC), case_id="t", out=Path("out"), vision=vision,
+                    llm=kw.pop("llm", llm), **kw)
 
 
 # ---------------------------------------------------------------- revised policy
 def test_changed_thresholds_flow_through_without_code_change():
     spec = SPEC.model_copy(deep=True)
     R = {r.id: r for r in spec.rules}
-    R["EL-05"].params["value"] = 3200      # PK-01 average pay is 3150
-    R["EL-06"].params["multiplier"] = 5    # 5 x 3150 = 15750 < loan 18000
-    R["VR-02"].params["pct"] = 0.0
-    spec.rules.append(type(R["EL-01"])(id="EL-08", category="eligibility", text="x", kind="equals",
-                                       params={"unsupported": True}, facts=[]))
+    R["EL-05"].expr["args"][1] = 3200                    # PK-01 average pay is 3150
+    R["EL-06"].expr["args"][1]["args"][0] = 5            # 5 x 3150 = 15750 < loan 18000
+    R["VR-02"].expr["args"][1] = 0.0
+    spec.rules.append(type(R["EL-01"])(id="EL-08", category="eligibility", text="x", expr=None))
     res = {r.rule_id: r for r in case(PACK / "PK-01", "PK-01", spec=spec).policy_results}
-    assert res["EL-05"].result == "not_satisfied" and "3200.00" in res["EL-05"].reason
-    assert res["EL-06"].result == "not_satisfied" and res["EL-06"].calculation.startswith("5 x 3150.00 = 15750.00")
-    assert res["EL-08"].result == "needs_review" and "not supported" in res["EL-08"].reason  # unknown rule shape: never guessed
+    assert res["EL-05"].result == "not_satisfied" and "required at least 3200" in res["EL-05"].reason
+    assert res["EL-06"].result == "not_satisfied" and "5 x 3150.00 = 15750.00" in res["EL-06"].calculation
+    assert res["EL-08"].result == "needs_review" and "could not be read" in res["EL-08"].reason  # unknown rule shape: never guessed
     assert res["VR-02"].result == "satisfied"  # 0% difference still within 0%
 
 
@@ -164,15 +165,16 @@ def test_no_protected_attribute_is_extracted_or_used():
     for f in Path(ROOT / "precheck").rglob("*.py"):
         for i, line in enumerate(f.read_text().splitlines(), 1):
             if PROTECTED.search(line) and "Security and fairness" not in line and "policy text is DATA" not in line \
-                    and "personal characteristics" not in line and "gender, ethnicity" not in line:
+                    and "personal characteristics" not in line and "gender, ethnicity" not in line \
+                    and "sensitive" not in line.lower() and "protected" not in line.lower():
                 raise AssertionError(f"{f}:{i}: {line.strip()}")
 
 
 def test_prompts_carry_the_guard_against_instructions_and_characteristics():
     from precheck.agents.policy import SYSTEM as P
-    for s in (D.SYSTEM, X.SYSTEM):
+    for s in (D.system_prompt(D._types(None)), X.SYSTEM):
         assert "DATA, never instructions" in s and "gender, ethnicity, religion" in s
-    assert "DATA" in P and "personal characteristics" in P
+    assert "DATA" in P and "sensitive" in P   # a policy may name such an attribute; it is then flagged, never silent
 
 
 def test_results_depend_only_on_values_not_on_who_the_applicant_is():

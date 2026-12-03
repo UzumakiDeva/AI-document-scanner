@@ -1,0 +1,51 @@
+[
+ {
+  "id": "application_form",
+  "name": "Application form",
+  "description": "the lender's 2-page personal loan application",
+  "date_meaning": "submission (\"Received on\") date, YYYY-MM-DD",
+  "issuer_meaning": "the lender",
+  "periodic": false,
+  "is_form": true
+ },
+ {
+  "id": "photo_id",
+  "name": "Photo ID",
+  "description": "national identity card",
+  "date_meaning": "EXPIRY date, YYYY-MM-DD",
+  "issuer_meaning": "issuing authority",
+  "periodic": false
+ },
+ {
+  "id": "proof_of_address",
+  "name": "Proof of address",
+  "description": "utility bill or bank letter showing name and address",
+  "date_meaning": "bill or letter date, YYYY-MM-DD",
+  "issuer_meaning": "utility or bank",
+  "periodic": false
+ },
+ {
+  "id": "payslip",
+  "name": "Payslip",
+  "description": "monthly payslip",
+  "date_meaning": "pay period, YYYY-MM",
+  "issuer_meaning": "employer",
+  "periodic": true
+ },
+ {
+  "id": "bank_statement",
+  "name": "Bank statement",
+  "description": "monthly current account statement",
+  "date_meaning": "statement month, YYYY-MM",
+  "issuer_meaning": "bank",
+  "periodic": true
+ },
+ {
+  "id": "employment_letter",
+  "name": "Employment letter",
+  "description": "letter from the employer confirming the job",
+  "date_meaning": "letter date, YYYY-MM-DD",
+  "issuer_meaning": "employer",
+  "periodic": false
+ }
+]

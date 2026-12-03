@@ -28,8 +28,7 @@ class Value(BaseModel):
 
 class DocumentResult(BaseModel):
     file: str
-    type: Literal["application_form", "photo_id", "proof_of_address", "payslip",
-                  "bank_statement", "employment_letter", "other", "undetermined"]
+    type: str   # a document type id declared by the policy, or other / undetermined (the export maps to the schema's enum)
     belongs_to: Literal["applicant", "someone_else", "unknown"]
     relevant: Literal["yes", "no", "unknown"]
     date_or_period: Optional[str]

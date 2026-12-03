@@ -4,6 +4,7 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
+from tests.support.model import models
 from precheck.agents import orchestrator
 from precheck.api import app as appmod
 from precheck.core import usage
@@ -33,10 +34,9 @@ def test_ledger_records_model_cache_creation_and_failed_calls():
 
 def scan_runner(pack, *, case_id, spec, out):
     def vision(**kw):
-        kw["ledger"].add(kw["agent"], U(8, 200, 3000), kw["model"])
         return {"type": "photo_id", "person_name": "Owen Hartley", "date_or_period": "2033-01-19",
                 "issuer": "National Identity Registry", "legible": "yes", "extra": {"date_of_birth": "1990-01-01"}}
-    return orchestrator.run_case(pack, None, case_id=case_id, spec=spec, out=out, vision=vision, llm=lambda **k: {})
+    return orchestrator.run_case(pack, None, case_id=case_id, spec=spec, out=out, **models(vision))
 
 
 @pytest.fixture
@@ -89,14 +89,14 @@ def test_case_usage_last_run_and_lifetime_grow_with_reruns(client):
     cid = make_case(client, upload_policy(client))
     u1 = client.get(f"/api/cases/{cid}").json()["usage"]
     assert u1["runs"] == 1 and u1["last_run"]["calls"] > 0 and u1["lifetime"] == u1["last_run"]
-    assert u1["last_run"]["by_model"]["claude-sonnet-5-5"]["output"] == 200 * u1["last_run"]["calls"]
+    assert sum(m["output"] for m in u1["last_run"]["by_model"].values()) == 200 * u1["last_run"]["calls"]
     client.post(f"/api/cases/{cid}/rerun")
     wait(client, cid)
     u2 = client.get(f"/api/cases/{cid}").json()["usage"]
     assert u2["runs"] == 2
     assert u2["last_run"]["calls"] == 0                                # the re-run was served from cache: cost 0
     assert u2["last_run"]["reused"] > 0                                # ...and the page can say why it was free
-    n = u1["last_run"]["calls"]
+    n = u2["last_run"]["reused"]   # every reading served from the cache says what it originally cost (two identical files share one)
     assert (u2["last_run"]["saved"]["output"], u2["last_run"]["saved"]["input"], u2["last_run"]["saved"]["calls"]) == (200 * n, 8 * n, n)
     assert u2["last_run"]["saved"]["unknown"] == 0
     assert {k: u2["lifetime"][k] for k in ("calls", "input", "output")} == {k: u1["lifetime"][k] for k in ("calls", "input", "output")}
@@ -152,7 +152,7 @@ def test_reused_policy_reading_is_reported_not_hidden(client):
 
 def test_reuse_of_a_reading_without_recorded_cost_is_counted_as_unknown(client):
     cid = make_case(client, upload_policy(client))
-    for f in Path(".cache/docs").glob("*.usage.json"):   # as for readings cached before costs were recorded
+    for f in Path(".cache").rglob("*.usage.json"):   # as for readings cached before costs were recorded
         f.unlink()
     client.post(f"/api/cases/{cid}/rerun")
     wait(client, cid)

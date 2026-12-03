@@ -1,18 +1,19 @@
 """Form / required-documents agent (M2). Deterministic, zero LLM cost.
 
 Consumes the doc-review results and the fact store; everything is driven by the PolicySpec
-(`form_fields`, `required_documents` flags), so a revised policy needs no code change.
+(`form_fields`, `required_documents`: flags and expression conditions), so a revised policy needs no code change.
 Rules of thumb: only the applicant's own, non-duplicate documents satisfy a requirement; a document
 that is illegible or has missing pages is `incomplete`, never silently accepted; the form is
 complete only if every required field is present (an unreadable field is not present).
 """
-import re
 from datetime import date
 
 from precheck.agents.doc_review import DocReview
 from precheck.agents.extraction import FactStore
 from precheck.agents.ingest import IngestedDoc
+from precheck.agents.rules import Ctx, Evaluator, NeedsReview
 from precheck.core import dates
+from precheck.core import expr as X
 from precheck.core.models import ApplicationForm, FormField, RequiredDocument, Source
 from precheck.core.policy_spec import PolicySpec, RequiredDoc
 
@@ -29,14 +30,14 @@ def _defect(r: DocReview) -> str | None:
     return None
 
 
-def pick_form(reviews: list[DocReview]) -> DocReview | None:
-    forms = sorted((r for r in reviews if r.result.type == "application_form" and _usable(r)),
+def pick_form(reviews: list[DocReview], form_types: set[str]) -> DocReview | None:
+    forms = sorted((r for r in reviews if r.result.type in form_types and _usable(r)),
                    key=lambda r: r.result.file.lower())
     return forms[0] if forms else None
 
 
 def build_form(spec: PolicySpec, reviews: list[DocReview], store: FactStore) -> ApplicationForm:
-    form = pick_form(reviews)
+    form = pick_form(reviews, {t.id for t in spec.doc_types if t.is_form})
     if not form:
         return ApplicationForm(file=None, complete=False, fields=[])
     fields = []
@@ -54,11 +55,6 @@ def submission_date(store: FactStore, spec: PolicySpec) -> date | None:
     return vals.pop() if len(vals) == 1 else None  # absent or contradictory -> unknown
 
 
-def _acct(text: str, pat: str) -> str | None:
-    m = re.search(pat, text, re.I)
-    return m[1] if m else None
-
-
 def build_required(spec: PolicySpec, reviews: list[DocReview], store: FactStore, form: ApplicationForm,
                    docs: list[IngestedDoc]) -> list[RequiredDocument]:
     sub = submission_date(store, spec)
@@ -68,6 +64,17 @@ def build_required(spec: PolicySpec, reviews: list[DocReview], store: FactStore,
     for rd in spec.required_documents:
         out.append(_one(rd, spec, reviews, store, form, by_file, sub, months))
     return out
+
+
+def _disagree(rd: RequiredDoc, store, month: str, file: str) -> str | None:
+    """A policy requirement that two documents agree (for example the statement is for the account the salary is paid into):
+    the value on this document differs from the other document's value for the same month."""
+    for a_id, b_id in rd.agree:
+        a = [f for f in store.get(a_id, month) if f.source.file == file]
+        b = store.get(b_id, month)
+        if a and b and all(" ".join(str(a[0].value).lower().split()) != " ".join(str(x.value).lower().split()) for x in b):
+            return f"{a_id.replace('_', ' ')} {a[0].value} does not match {b_id.replace('_', ' ')} {b[0].value}"
+    return None
 
 
 def _one(rd: RequiredDoc, spec, reviews, store, form, by_file, sub, months) -> RequiredDocument:
@@ -81,40 +88,34 @@ def _one(rd: RequiredDoc, spec, reviews, store, form, by_file, sub, months) -> R
         return R("incomplete", [form.file], f"Required fields missing or unreadable: {', '.join(bad)}") if bad \
             else R("present", [form.file])
 
-    if rd.only_if:  # e.g. employment letter only if < 24 months of employment
-        starts = {dates.parse_date(str(f.value)) for f in store.get("employment_start_date")
-                  if f.source.file == (form.file or "")} or {None}
-        start = starts.pop() if len(starts) == 1 else None
-        if sub and start and rd.only_if.get("metric") == "months_of_employment":
-            n = dates.months_between(start, sub)
-            limit = rd.only_if["value"]
-            if not (n < limit if rd.only_if["op"] == "<" else n <= limit):
-                return R("not_required", reason=f"{n} months in employment, so no letter is needed")
-            why = f"Only {n} months in employment"
-        else:
-            why = "Months in employment cannot be established, so the document is treated as required"
-        if not cands:
-            return R("missing", reason=f"{why} and no {rd.name.lower()}")
-        r0 = cands[0]
-        d = _defect(r0)
-        ex = r0.extra or {}
-        gaps = [k for k, lab in (("employment_start_date", "start date"), ("employment_type", "employment type"))
-                if not ex.get(k)]
-        if d or gaps:
-            return R("incomplete", [r0.result.file], f"{why}; letter {d or 'does not state ' + ' and '.join(gaps)}")
-        return R("present", [r0.result.file])
+    why = None
+    if rd.only_if is not None:  # the policy's own condition, e.g. fewer than 24 months of employment
+        c = Ctx(spec, store)
+        ev = Evaluator(spec, c)
+        try:
+            needed = bool(ev.ev(rd.only_if))
+            basis = "; ".join(ev.calc) or X.render(rd.only_if)
+            if not needed:
+                return R("not_required", reason=f"{basis}, so no {rd.name.lower()} is needed")
+            why = basis
+        except NeedsReview:
+            why = "The condition for needing it cannot be established, so the document is treated as required"
+        if not rd.per_required_month:
+            if not cands:
+                return R("missing", reason=f"{why} and no {rd.name.lower()}")
+            r0 = cands[0]
+            d = _defect(r0)
+            gaps = [x for x in rd.must_state if not any(f.source.file == r0.result.file for f in store.get(x))]
+            if d or gaps:
+                names = " and ".join(next((f.description for f in spec.facts if f.id == g), g).lower() for g in gaps)
+                return R("incomplete", [r0.result.file], f"{why}; {rd.name.lower()} {d or 'does not state ' + names}")
+            return R("present", [r0.result.file])
 
     if rd.per_required_month:
         if not months:
             return R("missing", [r.result.file for r in cands],
                      "Submission date unknown, so the required months cannot be established")
         ok, missing, notes = [], [], []
-        pay_acct = {}
-        if rd.doc_type == "bank_statement":  # statement must be for the account the salary is paid into
-            for p in (r for r in reviews if r.result.type == "payslip" and _usable(r)):
-                a = _acct(by_file[p.result.file].text, r"account ending\s+(\d{4})")
-                if a:
-                    pay_acct[p.result.date_or_period] = a
         for m in months:
             c = [r for r in cands if r.result.date_or_period == m]
             if not c:
@@ -122,11 +123,11 @@ def _one(rd: RequiredDoc, spec, reviews, store, form, by_file, sub, months) -> R
                 continue
             r = c[0]
             d = _defect(r)
-            acct = _acct(by_file[r.result.file].text, r"\*+\s*(\d{4})\b") if rd.doc_type == "bank_statement" else None
+            clash = _disagree(rd, store, m, r.result.file)
             if d:
                 missing.append(m); notes.append(f"{m}: {d}")
-            elif acct and pay_acct.get(m) and acct != pay_acct[m]:
-                missing.append(m); notes.append(f"{m}: account ending {acct} is not the salary account {pay_acct[m]}")
+            elif clash:
+                missing.append(m); notes.append(f"{m}: {clash}")
             else:
                 ok.append(r.result.file)
         if not missing:
@@ -143,7 +144,7 @@ def _one(rd: RequiredDoc, spec, reviews, store, form, by_file, sub, months) -> R
         if not sub or not dt:
             return R("incomplete", [f], "Expiry date or submission date could not be established")
         if dt < sub:
-            return R("out_of_date", [f], f"ID expired on {dt}, before the submission date {sub}")
+            return R("out_of_date", [f], f"{rd.name} expired on {dt}, before the submission date {sub}")
     if rd.max_age_months is not None:
         if not sub or not dt:
             return R("incomplete", [f], "Document date or submission date could not be established")
@@ -179,7 +180,7 @@ def _defect_reason(rd, r, cands, reviews, sub, dt) -> str:
             if c.result.type == rd.doc_type and c.result.duplicate_of == f]
     if dups:
         msg += f". {', '.join(dups)} is a duplicate of it and was not assessed separately"
-    return msg + ". Please upload a clear, complete copy" + (" of the current ID" if rd.not_expired else "") + "."
+    return msg + ". Please upload a clear, complete copy" + (f" of the current {rd.name.lower()}" if rd.not_expired else "") + "."
 
 
 def run(spec, reviews, store, docs):

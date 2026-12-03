@@ -13,7 +13,7 @@ import uuid
 from pathlib import Path
 
 from precheck.agents.policy import policy_hash, policy_text
-from precheck.core import usage
+from precheck.core import expr as X, usage
 from precheck.core.llm import Ledger
 from precheck.core.policy_spec import PolicySpec
 
@@ -127,6 +127,11 @@ def publish(policy_id: str) -> dict:
     m = json.loads((d / "meta.json").read_text())
     if m["status"] == "published":
         return _summary(m)
+    sp = spec(policy_id)
+    if any(r.review_note for r in sp.rules):   # saving is the person's confirmation of the rules flagged for a closer look
+        for r in sp.rules:
+            r.review_note = None
+        _write_json(d / "spec.json", json.loads(sp.model_dump_json()))
     same = [x["version"] for x in list_policies("published") if x["name"].lower() == m["name"].lower()]
     m.update(status="published", version=max(same, default=0) + 1, published=time.time())
     _write_json(d / "meta.json", m)
@@ -141,22 +146,53 @@ def delete(policy_id: str) -> None:
     shutil.rmtree(d)
 
 
-def _rule_line(r) -> dict:
+def _rule_line(r, sp) -> dict:
     return {"id": r.id, "category": r.category, "text": r.text,
-            "checkable": not r.params.get("unsupported", False),
-            "kind": r.kind, "params": r.params, "mismatch_is_finding": r.mismatch_is_finding}
+            "checkable": r.expr is not None,
+            "restatement": X.render(r.expr) if r.expr is not None else None, "expr": r.expr,
+            "note": r.note, "review_note": r.review_note, "sensitive": r.sensitive or any(
+                f.sensitive for f in sp.facts if f.id in r.facts), "mismatch_is_finding": r.mismatch_is_finding}
+
+
+def _diff(old, new) -> dict:
+    """What a new policy version adds, drops or changes, by id, for the sections that carry ids."""
+    out = {}
+    for name in ("rules", "form_fields", "required_documents", "facts", "doc_types"):
+        a = {x.id: x.model_dump(exclude={"review_note"}) for x in getattr(old, name)}
+        b = {x.id: x.model_dump(exclude={"review_note"}) for x in getattr(new, name)}
+        row = {"added": sorted(set(b) - set(a)), "removed": sorted(set(a) - set(b)),
+               "changed": sorted(i for i in set(a) & set(b) if a[i] != b[i])}
+        if any(row.values()):
+            out[name] = row
+    if old.definitions != new.definitions:
+        out["definitions"] = {"added": [], "removed": [], "changed": ["definitions"]}
+    return out
+
+
+def previous_version(policy_id: str):
+    """The latest saved policy of the same name that came before this one (None for the first)."""
+    m = meta(policy_id)
+    earlier = [x for x in list_policies("published") if x["name"].lower() == m["name"].lower() and x["id"] != policy_id
+               and (m.get("version") is None or x["version"] < m["version"])]
+    return max(earlier, key=lambda x: x["version"], default=None)
 
 
 def describe(policy_id: str) -> dict:
     """Readable view for checking a compiled policy before it is saved."""
     sp = spec(policy_id)
-    rules = [_rule_line(r) for r in sp.rules]
+    rules = [_rule_line(r, sp) for r in sp.rules]
     return {
         **_summary(meta(policy_id)),
         "required_months": sp.definitions.required_months,
-        "form_fields": [{"id": f.id, "name": f.name} for f in sp.form_fields],
+        "doc_types": [{"id": t.id, "name": t.name, "description": t.description} for t in sp.doc_types],
+        "facts": [{"id": f.id, "description": f.description, "from_docs": f.from_docs, "subject": f.subject, "sensitive": f.sensitive}
+                  for f in sp.facts],
+        "form_fields": [{"id": f.id, "name": f.name, "label": f.label or f.name, "type": f.type} for f in sp.form_fields],
         "required_documents": [{"id": d.id, "name": d.name, "requirement": d.requirement}
                                for d in sp.required_documents],
         "rules": rules,
         "manual_review_rules": [r["id"] for r in rules if not r["checkable"]],
+        "flagged_rules": [r["id"] for r in rules if r["review_note"] or r["sensitive"]],
+        "changes": (lambda prev: {"since_version": prev["version"], "since_id": prev["id"], **{"diff": _diff(spec(prev["id"]), sp)}}
+                    if prev else None)(previous_version(policy_id)),
     }

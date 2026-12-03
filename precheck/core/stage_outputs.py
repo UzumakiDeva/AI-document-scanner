@@ -27,7 +27,7 @@ def policy(spec, how: str) -> dict:
     return {"how": how, "policy_version": spec.policy_version, "effective": spec.effective,
             "counts": {"form_fields": len(spec.form_fields), "required_documents": len(spec.required_documents),
                        "facts": len(spec.facts), "metrics": len(spec.metrics), "rules": len(spec.rules)},
-            "unsupported_rules": [r.id for r in spec.rules if r.params.get("unsupported")]}
+            "unsupported_rules": [r.id for r in spec.rules if r.expr is None]}
 
 
 def doc_review(reviews) -> dict:

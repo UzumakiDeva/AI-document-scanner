@@ -10,6 +10,7 @@ import pytest
 from precheck.agents import orchestrator
 from precheck.agents.extraction import FactStore, _careful, _fits, _propose, _standard, _table_rows
 from precheck.core.policy_spec import PolicySpec
+from tests.support.model import model
 from tests.test_api import client, new_case, scan, wait  # noqa: F401 (fixtures)
 
 ROOT = Path.cwd()
@@ -23,11 +24,15 @@ PAYSLIP_EXTRAS = [
 ]
 
 
+_base, _ = model()
+
+
 def reader(**kw):
+    out = _base(**kw)   # the stand-in model reads everything the policy asks for
     if kw.get("agent") != "extraction":
-        return {}
+        return out
     user = kw.get("user", "")
-    out = {"facts": {}, "other_fields": []}
+    out["other_fields"] = []
     if '"file_type": "payslip"' in user:
         out["other_fields"] = PAYSLIP_EXTRAS
         if '"employment_start_date"' in user.split("facts_wanted")[1].split("list_other_fields")[0]:  # asked for it: answer
@@ -63,7 +68,7 @@ def discovering(client, monkeypatch):
     monkeypatch.setenv("PRECHECK_DISCOVER_FIELDS", "on")
     from precheck.api import app as appmod
     appmod.app.state.runner = lambda pack, *, case_id, spec, out: orchestrator.run_case(
-        pack, None, case_id=case_id, spec=spec, out=out, vision=scan, llm=reader)
+        pack, None, case_id=case_id, spec=spec, out=out, vision=model(scan)[1], llm=reader)
     return client
 
 

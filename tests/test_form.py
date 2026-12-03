@@ -8,6 +8,7 @@ from precheck.agents.ingest import ingest_pack
 from precheck.core import dates
 from precheck.core.llm import Ledger
 from precheck.core.policy_spec import PolicySpec
+from tests.support.model import model
 
 PACK = Path("starter_kit/practice_packs")
 SPEC = PolicySpec.model_validate_json(Path("evals/golden/policy_v1_spec.json").read_text())
@@ -21,13 +22,16 @@ def pipeline(pk, monkeypatch, drop=(), vision_dob="1980-01-01", id_expiry="2033-
     monkeypatch.setattr(D, "_cache_get", lambda k: None)
     monkeypatch.setattr(D, "_cache_put", lambda k, d: None)
     monkeypatch.setattr(D, "_scan_image", lambda doc, p: "x.png")
+    monkeypatch.setattr("precheck.agents.extraction.Path.exists", lambda self: False)
+    monkeypatch.setattr("precheck.core.atomic.write", lambda path, data: None)
     docs = [d for d in ingest_pack(PACK / pk) if d.file not in drop]
     name = next(t for d in docs for t in [d.text] if "Full name" in t).split("Full name\n")[1].split("\n")[0] \
         if any("Full name" in d.text for d in docs) else "X"
     scan = lambda **kw: {"type": "photo_id", "person_name": name, "date_or_period": id_expiry,
                          "issuer": "National Identity Registry", "legible": "yes", "extra": {"date_of_birth": vision_dob}}
-    revs = D.review_pack(docs, PACK / pk, Ledger(), llm=_no, vision=scan)
-    store = extract(SPEC, revs, docs, PACK / pk, Ledger(), llm=_no, vision=_no)
+    llm, vision = model(scan)
+    revs = D.review_pack(docs, PACK / pk, Ledger(), types=SPEC.doc_types, llm=llm, vision=vision)
+    store = extract(SPEC, revs, docs, PACK / pk, Ledger(), llm=llm, vision=vision)
     return docs, revs, store
 
 

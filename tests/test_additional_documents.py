@@ -9,6 +9,8 @@ import pytest
 from precheck.agents import doc_review
 from precheck.agents.orchestrator import run_case
 from precheck.core.policy_spec import ExtraDocument, PolicySpec
+from tests.support import templates as T
+from tests.support.model import model
 from tests.test_api import client, new_case, wait  # noqa: F401 (fixtures)
 
 ROOT = Path.cwd()
@@ -22,13 +24,16 @@ def scan(**kw):
 
 
 def llm_for(answer):
+    """The stand-in model for the practice pack; the one file it cannot place (a gym letter) is read as `answer` says."""
+    base, _ = model()
+
     def llm(**kw):
-        if kw.get("system") == doc_review.CUSTOM_SYSTEM:
-            return answer
-        if kw.get("agent") == "doc_review":  # the one file with no template: the standard reading calls it "other"
-            return {"type": "other", "person_name": None, "date_or_period": "2026-05-01", "issuer": "Revenue Office",
-                    "legible": "yes", "extra": {}}
-        return {}
+        if "You review one document" in kw.get("system", "") and T.tier0(kw["user"].split("DOCUMENT TEXT:\n", 1)[1]) is None:
+            m = answer.get("match")
+            return {"type": m or "other", "suggested_kind": answer.get("suggested_kind"),
+                    "person_name": answer.get("person_name"), "date_or_period": answer.get("date_or_period", "2026-05-01"),
+                    "issuer": answer.get("issuer", "Revenue Office"), "legible": answer.get("legible", "yes")}
+        return base(**kw)
     return llm
 
 
@@ -47,7 +52,7 @@ def go(spec, answer):
     d = Path(f"run{N}")  # a fresh cache: the same question would otherwise get the first answer back
     d.mkdir()
     os.chdir(d)
-    run_case(PACK, spec=spec, case_id="d1", vision=scan, llm=llm_for(answer))
+    run_case(PACK, spec=spec, case_id="d1", vision=model(scan)[1], llm=llm_for(answer))
     out = Path("out/cases/d1")
     r = json.loads((out / "results.json").read_text())
     return r, out

@@ -42,7 +42,7 @@ def test_age_boundaries():
     assert res("EL-02", store(date_of_birth="1965-10-05")).result == "satisfied"      # exactly 65 at 2030-10-05
     assert res("EL-02", store(date_of_birth="1964-10-05")).result == "not_satisfied"  # 66 at end of term
     r = res("EL-02", store(date_of_birth="1960-10-05", loan_term_months=72))
-    assert r.result == "not_satisfied" and "above 65" in r.reason and "= 2032-10-05" in r.calculation
+    assert r.result == "not_satisfied" and "age on 2032-10-05 = 72" in r.reason and "required at most 65" in r.reason and "= 2032-10-05" in r.calculation
 
 
 def test_missing_payslip_needs_review_and_cites_available_values():
@@ -97,7 +97,7 @@ def test_tolerance_exact_ten_percent_is_satisfied():
 
 def test_unknown_rule_kind_and_errors_never_crash():
     spec = SPEC.model_copy(deep=True)
-    spec.rules[0].params = {"unsupported": True}
+    spec.rules[0].expr = None
     assert evaluate_rule(spec, store(), spec.rules[0]).result == "needs_review"
     bad = store(date_of_birth="not a date")
     assert res("EL-01", bad).result == "needs_review"

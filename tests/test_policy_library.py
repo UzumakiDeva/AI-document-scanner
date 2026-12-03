@@ -70,7 +70,7 @@ def test_second_version_of_same_name(client, monkeypatch):
 
 def test_unsupported_rule_is_flagged_for_manual_review(client):
     spec = json.loads(SPEC.model_dump_json())
-    spec["rules"][0]["params"] = {"unsupported": True}
+    spec["rules"][0]["expr"] = None
     appmod.app.state.policy_compiler = lambda text, ledger=None: PolicySpec.model_validate(spec)
     p = up(client).json()
     assert p["manual_review_rules"] == [spec["rules"][0]["id"]]
@@ -111,3 +111,28 @@ def test_ids_validated_and_pdf_served(client):
     assert client.get("/api/policies/pl-zzzz").status_code == 404
     assert client.get("/api/policies/pl-00000000").status_code == 404
     assert client.get("/api/policies/..%2F..%2Fetc").status_code == 404
+
+
+def test_flagged_rule_is_listed_for_the_draft_and_cleared_when_the_person_saves(client):
+    spec = json.loads(SPEC.model_dump_json())
+    spec["rules"][0]["review_note"] = "may use the wrong date"
+    appmod.app.state.policy_compiler = lambda text, ledger=None: PolicySpec.model_validate(spec)
+    p = up(client).json()
+    assert p["flagged_rules"] == [spec["rules"][0]["id"]]
+    client.post(f"/api/policies/{p['id']}/publish")
+    assert client.get(f"/api/policies/{p['id']}").json()["flagged_rules"] == []
+
+
+def test_a_new_version_shows_what_it_adds_removes_and_changes(client, monkeypatch):
+    import precheck.core.policy_library as L
+    a = up(client).json()["id"]
+    client.post(f"/api/policies/{a}/publish")
+    spec = json.loads(SPEC.model_dump_json())
+    spec["rules"][0]["expr"]["args"][1] = 25                      # EL-01 minimum age 21 -> 25
+    spec["rules"] = spec["rules"][:-1]                             # VR-03 dropped
+    spec["rules"].append({"id": "EL-90", "category": "eligibility", "text": "new", "expr": None, "note": "x"})
+    appmod.app.state.policy_compiler = lambda text, ledger=None: PolicySpec.model_validate(spec)
+    monkeypatch.setattr(L, "policy_hash", lambda t: "other")
+    b = up(client).json()
+    assert b["changes"]["since_version"] == 1
+    assert b["changes"]["diff"]["rules"] == {"added": ["EL-90"], "removed": ["VR-03"], "changed": ["EL-01"]}

@@ -1,52 +1,619 @@
 {
-  "policy_version": "1.0",
-  "effective": "2026-09-01",
-  "definitions": {"submission_date_fact": "submission_date", "required_months": 3},
-  "facts": [
-    {"id": "submission_date", "description": "'Received on' date, For office use only, page 2 of the application form", "from_docs": ["application_form"], "type": "date"},
-    {"id": "date_of_birth", "description": "Applicant date of birth on the photo ID", "from_docs": ["photo_id"], "type": "date"},
-    {"id": "date_of_birth_on_form", "description": "Date of birth on the application form (AF-02)", "from_docs": ["application_form"], "type": "date"},
-    {"id": "name_on_form", "description": "Full name on the application form (AF-01)", "from_docs": ["application_form"]},
-    {"id": "name_on_id", "description": "Full name on the photo ID", "from_docs": ["photo_id"]},
-    {"id": "date_of_birth_on_id", "description": "Date of birth on the photo ID", "from_docs": ["photo_id"], "type": "date"},
-    {"id": "loan_amount", "description": "Requested loan amount (AF-09)", "from_docs": ["application_form"], "type": "number"},
-    {"id": "loan_term_months", "description": "Requested loan term in months (AF-09)", "from_docs": ["application_form"], "type": "number"},
-    {"id": "employment_type", "description": "Employment type (AF-07); also on employment letter if provided", "from_docs": ["application_form", "employment_letter"]},
-    {"id": "employment_start_date", "description": "Employment start date (AF-06); also on employment letter if provided", "from_docs": ["application_form", "employment_letter"], "type": "date"},
-    {"id": "declared_net_monthly_income", "description": "Net monthly income after tax declared on the form (AF-08)", "from_docs": ["application_form"], "type": "number"},
-    {"id": "employer_on_form", "description": "Employer name on the form (AF-05)", "from_docs": ["application_form"]},
-    {"id": "employer_on_payslip", "description": "Employer name on a payslip", "from_docs": ["payslip"], "per_period": true},
-    {"id": "net_pay", "description": "Net pay on the payslip for the period", "from_docs": ["payslip"], "type": "number", "per_period": true},
-    {"id": "returned_items", "description": "Count of returned or unpaid payments on the bank statement for the month", "from_docs": ["bank_statement"], "type": "count", "per_period": true}
-  ],
-  "metrics": [
-    {"id": "average_net_monthly_pay", "op": "mean", "fact": "net_pay", "over": "required_months"}
-  ],
-  "form_fields": [
-    {"id": "AF-01", "name": "Full name"}, {"id": "AF-02", "name": "Date of birth"},
-    {"id": "AF-03", "name": "Current address"}, {"id": "AF-04", "name": "Contact phone number"},
-    {"id": "AF-05", "name": "Employer name"}, {"id": "AF-06", "name": "Employment start date"},
-    {"id": "AF-07", "name": "Employment type"}, {"id": "AF-08", "name": "Net monthly income after tax"},
-    {"id": "AF-09", "name": "Loan amount and term"}, {"id": "AF-10", "name": "Applicant signature and date"}
-  ],
-  "required_documents": [
-    {"id": "RD-01", "name": "Application form", "doc_type": "application_form", "requirement": "Complete under A1.", "form_complete": true},
-    {"id": "RD-02", "name": "Photo ID", "doc_type": "photo_id", "requirement": "The applicant's own, and not expired on the submission date.", "owner": "applicant", "not_expired": true},
-    {"id": "RD-03", "name": "Proof of address", "doc_type": "proof_of_address", "requirement": "A utility bill or bank letter in the applicant's name, dated no more than 3 months before the submission date.", "owner": "applicant", "max_age_months": 3, "allowed_kinds": ["utility bill", "bank letter"]},
-    {"id": "RD-04", "name": "Payslips", "doc_type": "payslip", "requirement": "The applicant's payslip for each of the required months.", "owner": "applicant", "per_required_month": true},
-    {"id": "RD-05", "name": "Bank statements", "doc_type": "bank_statement", "requirement": "A statement for each of the required months, for the account the salary is paid into.", "owner": "applicant", "per_required_month": true},
-    {"id": "RD-06", "name": "Employment letter", "doc_type": "employment_letter", "requirement": "Required only if the applicant has fewer than 24 months of employment. On company letterhead, stating role, start date and employment type.", "owner": "applicant", "only_if": {"metric": "months_of_employment", "op": "<", "value": 24}}
-  ],
-  "rules": [
-    {"id": "EL-01", "category": "eligibility", "text": "The applicant is at least 21 on the submission date.", "kind": "age_min", "params": {"dob": "date_of_birth", "on": "submission_date", "min_years": 21}, "facts": ["date_of_birth", "submission_date"]},
-    {"id": "EL-02", "category": "eligibility", "text": "The applicant is no older than 65 at the end of the loan term.", "kind": "age_max_at_end", "params": {"dob": "date_of_birth", "start": "submission_date", "term_months": "loan_term_months", "max_years": 65}, "facts": ["date_of_birth", "loan_term_months", "submission_date"]},
-    {"id": "EL-03", "category": "eligibility", "text": "The employment type is permanent.", "kind": "equals", "params": {"fact": "employment_type", "expected": "permanent"}, "facts": ["employment_type"]},
-    {"id": "EL-04", "category": "eligibility", "text": "The applicant has at least 12 months of employment.", "kind": "months_min", "params": {"start": "employment_start_date", "end": "submission_date", "min_months": 12}, "facts": ["employment_start_date", "submission_date"]},
-    {"id": "EL-05", "category": "eligibility", "text": "Average net monthly pay is at least $2,000.", "kind": "metric_threshold", "params": {"metric": "average_net_monthly_pay", "op": ">=", "value": 2000}, "facts": ["average_net_monthly_pay"]},
-    {"id": "EL-06", "category": "eligibility", "text": "The loan amount is no more than 8 times average net monthly pay.", "kind": "metric_ratio", "params": {"numerator": "loan_amount", "metric": "average_net_monthly_pay", "op": "<=", "multiplier": 8}, "facts": ["loan_amount", "average_net_monthly_pay"]},
-    {"id": "EL-07", "category": "eligibility", "text": "No payment on the bank statements was returned or unpaid.", "kind": "no_event", "params": {"fact": "returned_items", "max": 0}, "facts": ["returned_items"]},
-    {"id": "VR-01", "category": "verification", "text": "The full name and date of birth on the form match the photo ID.", "kind": "match", "params": {"pairs": [["name_on_form", "name_on_id", "name"], ["date_of_birth_on_form", "date_of_birth_on_id", "date"]]}, "facts": ["name_on_form", "name_on_id", "date_of_birth_on_form", "date_of_birth_on_id"], "mismatch_is_finding": true},
-    {"id": "VR-02", "category": "verification", "text": "Declared net monthly income on the form is within 10% of average net monthly pay.", "kind": "tolerance", "params": {"a": "declared_net_monthly_income", "b": "average_net_monthly_pay", "pct": 10}, "facts": ["declared_net_monthly_income", "average_net_monthly_pay"], "mismatch_is_finding": true},
-    {"id": "VR-03", "category": "verification", "text": "The employer named on the form matches the employer on the payslips.", "kind": "match", "params": {"pairs": [["employer_on_form", "employer_on_payslip", "name"]]}, "facts": ["employer_on_form", "employer_on_payslip"], "mismatch_is_finding": true}
-  ]
+ "policy_version": "1.0",
+ "effective": "2026-09-01",
+ "doc_types": [
+  {
+   "id": "application_form",
+   "name": "Application form",
+   "description": "the lender's 2-page personal loan application",
+   "date_meaning": "submission (\"Received on\") date, YYYY-MM-DD",
+   "issuer_meaning": "the lender",
+   "is_form": true
+  },
+  {
+   "id": "photo_id",
+   "name": "Photo ID",
+   "description": "national identity card",
+   "date_meaning": "EXPIRY date, YYYY-MM-DD",
+   "issuer_meaning": "issuing authority"
+  },
+  {
+   "id": "proof_of_address",
+   "name": "Proof of address",
+   "description": "utility bill or bank letter showing name and address",
+   "date_meaning": "bill or letter date, YYYY-MM-DD",
+   "issuer_meaning": "utility or bank"
+  },
+  {
+   "id": "payslip",
+   "name": "Payslip",
+   "description": "monthly payslip",
+   "date_meaning": "pay period, YYYY-MM",
+   "issuer_meaning": "employer",
+   "periodic": true
+  },
+  {
+   "id": "bank_statement",
+   "name": "Bank statement",
+   "description": "monthly current account statement",
+   "date_meaning": "statement month, YYYY-MM",
+   "issuer_meaning": "bank",
+   "periodic": true
+  },
+  {
+   "id": "employment_letter",
+   "name": "Employment letter",
+   "description": "letter from the employer confirming the job",
+   "date_meaning": "letter date, YYYY-MM-DD",
+   "issuer_meaning": "employer"
+  }
+ ],
+ "definitions": {
+  "submission_date_fact": "submission_date",
+  "required_months": 3
+ },
+ "facts": [
+  {
+   "id": "submission_date",
+   "description": "'Received on' date, For office use only, page 2 of the application form",
+   "from_docs": [
+    "application_form"
+   ],
+   "type": "date"
+  },
+  {
+   "id": "date_of_birth",
+   "description": "Applicant date of birth on the photo ID",
+   "from_docs": [
+    "photo_id"
+   ],
+   "type": "date"
+  },
+  {
+   "id": "date_of_birth_on_form",
+   "description": "Date of birth on the application form (AF-02)",
+   "from_docs": [
+    "application_form"
+   ],
+   "type": "date"
+  },
+  {
+   "id": "name_on_form",
+   "description": "Full name on the application form (AF-01)",
+   "from_docs": [
+    "application_form"
+   ],
+   "type": "string"
+  },
+  {
+   "id": "name_on_id",
+   "description": "Full name on the photo ID",
+   "from_docs": [
+    "photo_id"
+   ],
+   "type": "string"
+  },
+  {
+   "id": "date_of_birth_on_id",
+   "description": "Date of birth on the photo ID",
+   "from_docs": [
+    "photo_id"
+   ],
+   "type": "date"
+  },
+  {
+   "id": "loan_amount",
+   "description": "Requested loan amount (AF-09)",
+   "from_docs": [
+    "application_form"
+   ],
+   "type": "number"
+  },
+  {
+   "id": "loan_term_months",
+   "description": "Requested loan term in months (AF-09)",
+   "from_docs": [
+    "application_form"
+   ],
+   "type": "number"
+  },
+  {
+   "id": "employment_type",
+   "description": "Employment type (AF-07); also on employment letter if provided",
+   "from_docs": [
+    "application_form",
+    "employment_letter"
+   ],
+   "type": "string",
+   "options": [
+    "Permanent",
+    "Fixed-term contract",
+    "Self-employed",
+    "Other"
+   ]
+  },
+  {
+   "id": "employment_start_date",
+   "description": "Employment start date (AF-06); also on employment letter if provided",
+   "from_docs": [
+    "application_form",
+    "employment_letter"
+   ],
+   "type": "date"
+  },
+  {
+   "id": "declared_net_monthly_income",
+   "description": "Net monthly income after tax declared on the form (AF-08)",
+   "from_docs": [
+    "application_form"
+   ],
+   "type": "number"
+  },
+  {
+   "id": "employer_on_form",
+   "description": "Employer name on the form (AF-05)",
+   "from_docs": [
+    "application_form"
+   ],
+   "type": "string"
+  },
+  {
+   "id": "employer_on_payslip",
+   "description": "Employer name on a payslip",
+   "from_docs": [
+    "payslip"
+   ],
+   "type": "string",
+   "per_period": true
+  },
+  {
+   "id": "net_pay",
+   "description": "Net pay on the payslip for the period",
+   "from_docs": [
+    "payslip"
+   ],
+   "type": "number",
+   "per_period": true
+  },
+  {
+   "id": "returned_items",
+   "description": "Number of entries on the statement for the month that show a returned, unpaid, rejected, dishonoured or bounced payment (0 when there are none)",
+   "from_docs": [
+    "bank_statement"
+   ],
+   "type": "count",
+   "per_period": true
+  },
+  {
+   "id": "salary_account_last4",
+   "description": "Last 4 digits of the bank account the net pay is paid into, as shown on the payslip",
+   "from_docs": [
+    "payslip"
+   ],
+   "type": "string",
+   "per_period": true
+  },
+  {
+   "id": "statement_account_last4",
+   "description": "Last 4 digits of the account number the statement is for",
+   "from_docs": [
+    "bank_statement"
+   ],
+   "type": "string",
+   "per_period": true
+  }
+ ],
+ "metrics": [
+  {
+   "id": "average_net_monthly_pay",
+   "op": "mean",
+   "fact": "net_pay",
+   "over": "required_months"
+  }
+ ],
+ "form_fields": [
+  {
+   "id": "AF-01",
+   "name": "Full name",
+   "label": "Full name",
+   "type": "string"
+  },
+  {
+   "id": "AF-02",
+   "name": "Date of birth",
+   "label": "Date of birth",
+   "type": "date",
+   "format": "YYYY-MM-DD"
+  },
+  {
+   "id": "AF-03",
+   "name": "Current address",
+   "label": "Current address",
+   "type": "string"
+  },
+  {
+   "id": "AF-04",
+   "name": "Contact phone number",
+   "label": "Contact phone number",
+   "type": "string"
+  },
+  {
+   "id": "AF-05",
+   "name": "Employer name",
+   "label": "Employer name",
+   "type": "string"
+  },
+  {
+   "id": "AF-06",
+   "name": "Employment start date",
+   "label": "Employment start date",
+   "type": "date",
+   "format": "YYYY-MM-DD"
+  },
+  {
+   "id": "AF-07",
+   "name": "Employment type",
+   "label": "Employment type",
+   "type": "choice",
+   "options": [
+    "Permanent",
+    "Fixed-term contract",
+    "Self-employed",
+    "Other"
+   ],
+   "format": "the ticked option"
+  },
+  {
+   "id": "AF-08",
+   "name": "Net monthly income after tax",
+   "label": "Net monthly income after tax",
+   "type": "number",
+   "format": "plain number"
+  },
+  {
+   "id": "AF-09",
+   "name": "Loan amount and term",
+   "label": "Loan amount requested and Loan term (months)",
+   "type": "string",
+   "format": "\"<loan amount with 2 decimals> over <loan term> months\", for example \"18000.00 over 48 months\"; missing if either is blank; page of the amount"
+  },
+  {
+   "id": "AF-10",
+   "name": "Applicant signature and date",
+   "label": "Applicant signature and Date signed",
+   "type": "signature",
+   "format": "the date signed as YYYY-MM-DD; present only if both a signature and a date are given, otherwise missing"
+  }
+ ],
+ "required_documents": [
+  {
+   "id": "RD-01",
+   "name": "Application form",
+   "doc_type": "application_form",
+   "requirement": "Complete under A1.",
+   "owner": "applicant",
+   "form_complete": true
+  },
+  {
+   "id": "RD-02",
+   "name": "Photo ID",
+   "doc_type": "photo_id",
+   "requirement": "The applicant's own, and not expired on the submission date.",
+   "owner": "applicant",
+   "not_expired": true
+  },
+  {
+   "id": "RD-03",
+   "name": "Proof of address",
+   "doc_type": "proof_of_address",
+   "requirement": "A utility bill or bank letter in the applicant's name, dated no more than 3 months before the submission date.",
+   "owner": "applicant",
+   "max_age_months": 3,
+   "allowed_kinds": [
+    "utility bill",
+    "bank letter"
+   ]
+  },
+  {
+   "id": "RD-04",
+   "name": "Payslips",
+   "doc_type": "payslip",
+   "requirement": "The applicant's payslip for each of the required months.",
+   "owner": "applicant",
+   "per_required_month": true
+  },
+  {
+   "id": "RD-05",
+   "name": "Bank statements",
+   "doc_type": "bank_statement",
+   "requirement": "A statement for each of the required months, for the account the salary is paid into.",
+   "owner": "applicant",
+   "per_required_month": true,
+   "agree": [
+    [
+     "statement_account_last4",
+     "salary_account_last4"
+    ]
+   ]
+  },
+  {
+   "id": "RD-06",
+   "name": "Employment letter",
+   "doc_type": "employment_letter",
+   "requirement": "Required only if the applicant has fewer than 24 months of employment. On company letterhead, stating role, start date and employment type.",
+   "owner": "applicant",
+   "only_if": {
+    "op": "lt",
+    "args": [
+     {
+      "op": "months_between",
+      "args": [
+       {
+        "fact": "employment_start_date"
+       },
+       {
+        "fact": "submission_date"
+       }
+      ]
+     },
+     24
+    ]
+   },
+   "must_state": [
+    "employment_start_date",
+    "employment_type"
+   ]
+  }
+ ],
+ "rules": [
+  {
+   "id": "EL-01",
+   "category": "eligibility",
+   "text": "The applicant is at least 21 on the submission date.",
+   "expr": {
+    "op": "gte",
+    "args": [
+     {
+      "op": "age_on",
+      "args": [
+       {
+        "fact": "date_of_birth"
+       },
+       {
+        "fact": "submission_date"
+       }
+      ]
+     },
+     21
+    ]
+   },
+   "facts": [
+    "date_of_birth",
+    "submission_date"
+   ],
+   "mismatch_is_finding": false
+  },
+  {
+   "id": "EL-02",
+   "category": "eligibility",
+   "text": "The applicant is no older than 65 at the end of the loan term.",
+   "expr": {
+    "op": "lte",
+    "args": [
+     {
+      "op": "age_on",
+      "args": [
+       {
+        "fact": "date_of_birth"
+       },
+       {
+        "op": "add_months",
+        "args": [
+         {
+          "fact": "submission_date"
+         },
+         {
+          "fact": "loan_term_months"
+         }
+        ]
+       }
+      ]
+     },
+     65
+    ]
+   },
+   "facts": [
+    "date_of_birth",
+    "loan_term_months",
+    "submission_date"
+   ],
+   "mismatch_is_finding": false
+  },
+  {
+   "id": "EL-03",
+   "category": "eligibility",
+   "text": "The employment type is permanent.",
+   "expr": {
+    "op": "eq",
+    "args": [
+     {
+      "fact": "employment_type"
+     },
+     "permanent"
+    ]
+   },
+   "facts": [
+    "employment_type"
+   ],
+   "mismatch_is_finding": false
+  },
+  {
+   "id": "EL-04",
+   "category": "eligibility",
+   "text": "The applicant has at least 12 months of employment.",
+   "expr": {
+    "op": "gte",
+    "args": [
+     {
+      "op": "months_between",
+      "args": [
+       {
+        "fact": "employment_start_date"
+       },
+       {
+        "fact": "submission_date"
+       }
+      ]
+     },
+     12
+    ]
+   },
+   "facts": [
+    "employment_start_date",
+    "submission_date"
+   ],
+   "mismatch_is_finding": false
+  },
+  {
+   "id": "EL-05",
+   "category": "eligibility",
+   "text": "Average net monthly pay is at least $2,000.",
+   "expr": {
+    "op": "gte",
+    "args": [
+     {
+      "metric": "average_net_monthly_pay"
+     },
+     2000
+    ]
+   },
+   "facts": [
+    "average_net_monthly_pay"
+   ],
+   "mismatch_is_finding": false
+  },
+  {
+   "id": "EL-06",
+   "category": "eligibility",
+   "text": "The loan amount is no more than 8 times average net monthly pay.",
+   "expr": {
+    "op": "lte",
+    "args": [
+     {
+      "fact": "loan_amount"
+     },
+     {
+      "op": "mul",
+      "args": [
+       8,
+       {
+        "metric": "average_net_monthly_pay"
+       }
+      ]
+     }
+    ]
+   },
+   "facts": [
+    "loan_amount",
+    "average_net_monthly_pay"
+   ],
+   "mismatch_is_finding": false
+  },
+  {
+   "id": "EL-07",
+   "category": "eligibility",
+   "text": "No payment on the bank statements was returned or unpaid.",
+   "expr": {
+    "every": "returned_items",
+    "test": {
+     "op": "lte",
+     "args": [
+      {
+       "it": true
+      },
+      0
+     ]
+    }
+   },
+   "facts": [
+    "returned_items"
+   ],
+   "mismatch_is_finding": false
+  },
+  {
+   "id": "VR-01",
+   "category": "verification",
+   "text": "The full name and date of birth on the form match the photo ID.",
+   "expr": {
+    "op": "and",
+    "args": [
+     {
+      "same": [
+       "name_on_form",
+       "name_on_id"
+      ],
+      "as": "name"
+     },
+     {
+      "same": [
+       "date_of_birth_on_form",
+       "date_of_birth_on_id"
+      ],
+      "as": "date"
+     }
+    ]
+   },
+   "facts": [
+    "name_on_form",
+    "name_on_id",
+    "date_of_birth_on_form",
+    "date_of_birth_on_id"
+   ],
+   "mismatch_is_finding": true
+  },
+  {
+   "id": "VR-02",
+   "category": "verification",
+   "text": "Declared net monthly income on the form is within 10% of average net monthly pay.",
+   "expr": {
+    "op": "lte",
+    "args": [
+     {
+      "op": "abs_pct_diff",
+      "args": [
+       {
+        "fact": "declared_net_monthly_income"
+       },
+       {
+        "metric": "average_net_monthly_pay"
+       }
+      ]
+     },
+     10
+    ]
+   },
+   "facts": [
+    "declared_net_monthly_income",
+    "average_net_monthly_pay"
+   ],
+   "mismatch_is_finding": true
+  },
+  {
+   "id": "VR-03",
+   "category": "verification",
+   "text": "The employer named on the form matches the employer on the payslips.",
+   "expr": {
+    "same": [
+     "employer_on_form",
+     "employer_on_payslip"
+    ],
+    "as": "name"
+   },
+   "facts": [
+    "employer_on_form",
+    "employer_on_payslip"
+   ],
+   "mismatch_is_finding": true
+  }
+ ]
 }

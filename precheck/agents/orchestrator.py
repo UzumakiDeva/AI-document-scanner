@@ -90,7 +90,7 @@ def run_case_legacy(pack_dir: str | Path, policy_pdf: str | Path | None = None, 
         tracing.add_metadata(case_id=case_id, policy_version=spec.policy_version, policy_source=how)
 
         st.stage("doc_review")
-        reviews = review_pack(docs, pack_dir, ledger, llm=guard(llm), vision=guard(vision), custom=spec.extra_documents,
+        reviews = review_pack(docs, pack_dir, ledger, llm=guard(llm), vision=guard(vision), types=spec.all_doc_types(),
                               discover=amendments.discovering(spec), ignored=set(spec.ignored_fields))
         try:
             additional.write_proposed_documents(reviews, out / case_id)
@@ -130,7 +130,7 @@ def run_case_legacy(pack_dir: str | Path, policy_pdf: str | Path | None = None, 
         done("export", so.export(case))
         st.stage("report")
         # rendered from the exported dict, so report and results.json always agree
-        report.write(export.to_dict(case), out / case_id / "report.html", report.labels_from_spec(spec))
+        report.write(export.to_dict(case), out / case_id / "report.html", report.labels_from_spec(spec, reviews))
         done("report", so.report())
         usage.append_case(out / case_id, st.d["started"], ledger.events, ledger.reused, ledger.saved, ledger.saved_unknown)
         st.d.update(state="completed", finished=time.time(), cost=cost_of(ledger))

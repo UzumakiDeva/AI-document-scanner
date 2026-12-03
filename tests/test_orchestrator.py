@@ -6,6 +6,7 @@ import pytest
 
 from precheck.agents.orchestrator import CaseFailed, read_status, run_case
 from precheck.core.policy_spec import PolicySpec
+from tests.support.model import model
 
 ROOT = Path.cwd()
 PACK = ROOT / "starter_kit/practice_packs"
@@ -32,7 +33,8 @@ def in_tmp(tmp_path, monkeypatch):
 def test_happy_path_writes_valid_results_and_status(in_tmp):
     af = {f["id"]: f["value"] for f in json.load(open(KEY / "PK-03.json"))["application_form"]["fields"]}
     id_scan = lambda **kw: {**scan(), "person_name": af["AF-01"], "extra": {"date_of_birth": af["AF-02"]}}
-    case = run_case(PACK / "PK-03", spec=SPEC, case_id="t1", vision=id_scan, llm=boom)
+    llm, vision = model(id_scan)
+    case = run_case(PACK / "PK-03", spec=SPEC, case_id="t1", vision=vision, llm=llm)
     st = read_status("t1")
     assert st["state"] == "completed" and st["error"] is None and "export" in st["stages_done"] + [st["stage"]]
     key = json.load(open(KEY / "PK-03.json"))["summary"]

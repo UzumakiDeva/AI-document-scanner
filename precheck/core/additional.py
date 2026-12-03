@@ -82,7 +82,7 @@ def build_documents(spec, reviews, submission) -> list[AdditionalDocument]:
     for x in spec.extra_documents:
         R = lambda status, by=(), reason=None: AdditionalDocument(id=x.id, name=x.name, status=status,
                                                                  satisfied_by=sorted(by), reason=reason)
-        cands = [r for r in reviews if r.extra.get("custom_type") == x.id and _usable(r)]
+        cands = [r for r in reviews if r.result.type == x.id and _usable(r)]
         if not cands:
             out.append(R("missing", reason=f"No {x.name.lower()} in the pack"))
             continue

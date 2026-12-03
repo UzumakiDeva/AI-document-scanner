@@ -1,0 +1,9 @@
+How to write what you read (the results format used for scoring and review):
+- Dates as YYYY-MM-DD, months as YYYY-MM, money and counts as plain numbers (no currency sign, no thousands separator).
+- A tick-box choice: the ticked option is the one whose box is marked. In extracted text the mark ("X" or a tick) is on the line just
+  BEFORE the option it ticks, so "Permanent / X / Fixed-term contract" means Fixed-term contract is ticked, not Permanent. Never default to
+  the first option; if no box is marked the field is missing. Write it exactly as the option is named.
+- A form field that holds an amount and a term is written "<amount with 2 decimals> over <n> months", for example "18000.00 over 48 months".
+- A signature-and-date field is present only when both a signature and a date are given, and its value is the date signed (YYYY-MM-DD);
+  with either one blank it is missing.
+- A blank field is "missing", never a guess. A field that is there but cannot be read is "unreadable".

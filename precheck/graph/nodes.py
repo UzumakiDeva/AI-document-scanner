@@ -59,7 +59,7 @@ def policy_node(state, run: Run):
 def doc_review_node(state, run: Run):
     spec = state["spec"]
     reviews = review_pack(state["docs"], Path(state["pack_dir"]), run.ledger, llm=run.llm(), vision=run.vision(),
-                          custom=spec.extra_documents, discover=amendments.discovering(spec), ignored=set(spec.ignored_fields))
+                          types=spec.all_doc_types(), discover=amendments.discovering(spec), ignored=set(spec.ignored_fields))
     try:  # offered to the underwriter; must never affect the case
         additional.write_proposed_documents(reviews, run.case_dir)
     except Exception as ex:
@@ -118,7 +118,7 @@ def export_node(state, run: Run):
 @stage("report")
 def report_node(state, run: Run):
     # rendered from the exported dict, so report and results.json always agree
-    report.write(export.to_dict(state["case"]), run.case_dir / "report.html", report.labels_from_spec(state["spec"]))
+    report.write(export.to_dict(state["case"]), run.case_dir / "report.html", report.labels_from_spec(state["spec"], state["reviews"]))
     return {}, so.report()
 
 

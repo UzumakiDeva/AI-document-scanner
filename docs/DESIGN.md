@@ -28,8 +28,8 @@ policy ─► policy_agent ─► PolicySpec ───────────�
 |---|---|---|
 | `ingest` | per-page text, scan detection, "Page X of Y" gap detection, encrypted/corrupt = unreadable | none |
 | `policy` | policy PDF → validated `PolicySpec`, cached by policy hash | 1 Sonnet call per *new* policy |
-| `doc_review` | type, owner, relevance, date/period, issuer, legibility, completeness, duplicates | templates first; Haiku for odd text docs; Sonnet vision for scans |
-| `extraction` | only the facts the spec says rules need, each with file+page | templates first; one call per file only for facts templates cannot give |
+| `doc_review` | type (from the policy's declared document types), owner, relevance, date/period, issuer, legibility, completeness, duplicates | one model reading per file: Haiku for text, Sonnet vision for scans (no templates) |
+| `extraction` | only the facts and form fields the spec says are needed, each with file+page | one model reading per file, prompted from the spec's descriptions and labels (no templates) |
 | `form` | AF-* present/missing/unreadable; RD-* present/missing/out of date/incomplete/not required + which file satisfies | none |
 | `rules` | EL/VR results, values with sources, reproducible calculation strings | none |
 | `export`, `report` | schema-validated JSON; report rendered only from the exported dict | none |
@@ -41,19 +41,33 @@ They talk through typed objects (`precheck/core/models.py`, `policy_spec.py`), n
 
 ## 3. How the policy is represented
 
-The policy is an input to every case. `policy_agent` compiles the PDF into a `PolicySpec`: form fields,
-required documents (flags: owner, expiry, max age, per required month, conditional), facts (with source
-document types), metrics (e.g. mean net pay over the required months) and rules. Each rule has a `kind`
-from a closed set of nine generic checkers (`age_min`, `age_max_at_end`, `equals`, `months_min`,
-`metric_threshold`, `metric_ratio`, `no_event`, `match`, `tolerance`) plus parameters copied from the text.
+The policy is an input to every case. `policy_agent` compiles the PDF into a `PolicySpec`. Nothing about one policy
+is in code: it declares its own vocabulary.
 
-- A revised policy changes the spec, not the code. Dry run: a v2 policy with five changed thresholds compiled
-  to exactly the hand-edited spec and gave identical results on all 7 packs.
-- Guards (free, deterministic): the spec must validate; its AF/RD/EL/VR ids must equal the ids printed in the
-  policy (nothing dropped, nothing invented); one repair retry; otherwise the case fails loudly. No guessed policy.
-- A rule shape outside the nine kinds is kept but marked unsupported and evaluated as `needs_review`.
-- The fact list is also the extraction contract, so a new fact in a revised policy is extracted by one cheap
-  call per file, driven by the spec's own descriptions.
+- `doc_types`: the kinds of document it talks about (id, how to recognise it, what its date means, whether it is monthly, whose
+  it must be, which one is the application form). The six standard kinds are always recognised so a file is classified the same
+  under any policy; a policy adds more.
+- `facts`: every value a rule or check reads (type, source document types, per period or not, `subject` = whose value, choice
+  `options`, `sensitive`). `form_fields`: id, printed label, type, options, how to write the value.
+- `definitions`: the submission date fact, the number of required months, and any other named value (`values`).
+- `rules`: each rule is an expression tree (`precheck/core/expr.py`): compare, and/or/not, age on a date, date plus months, months
+  between, mean/sum/min/max/count over a monthly fact (default the required months, or any `window`), every/any month,
+  match-across-sources, percent difference, arithmetic. One evaluator (`rules.py`) runs any tree; there are no per-rule-kind checkers.
+- `required_documents`: owner, expiry, max age, one per month, an `only_if` expression, `must_state` facts the document itself
+  must carry, and `agree` pairs (this document's value equals another document's for the same month).
+
+- A revised policy changes the spec, not the code. Dry runs: v2 (five changed thresholds, one rule the old engine could not
+  check) and v3 (`evals/make_policy_v3.py`: a new form field, a new document type, a rule about the applicant's mother, a
+  calculation over a tax return, a definition used as a window) compile into specs that run with no code change.
+- Guards: the spec must validate (every fact, metric, definition and document type an expression names must exist and the types
+  must fit); its AF/RD/EL/VR ids must equal the ids printed in the policy (nothing dropped, nothing invented); one repair
+  retry; otherwise the case fails loudly. No guessed policy.
+- Meaning check: every compiled rule is printed back in English and a second cheap model call says whether it still means the policy
+  sentence. A rule that differs is flagged on the policy page and stays `needs_review` until a person saves the policy (saving
+  is the confirmation). A rule the language cannot express is kept with `expr: null` and is always `needs_review`.
+- Sensitive: a fact or rule about another person (a parent, a guarantor) or a protected category is only compiled when the policy
+  states it, is marked `sensitive`, and is shown for confirmation on the policy page.
+- A new version shows what it adds, removes and changes against the previous saved version of the same name.
 
 ## 4. Consistency
 

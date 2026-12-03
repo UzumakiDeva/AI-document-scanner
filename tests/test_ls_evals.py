@@ -8,6 +8,7 @@ import pytest
 
 from evals import langsmith_dataset as ds
 from evals import langsmith_eval as ev
+from tests.support.model import models
 from precheck.agents.orchestrator import run_case
 from precheck.core.policy_spec import PolicySpec
 
@@ -107,7 +108,7 @@ def test_target_runs_a_pack_and_scores_against_its_key(tmp_path, monkeypatch):
     af = {f["id"]: f["value"] for f in KEY3["application_form"]["fields"]}
     scan = lambda **kw: {"type": "photo_id", "person_name": af["AF-01"], "date_or_period": "2033-01-19",
                          "issuer": "National Identity Registry", "legible": "yes", "extra": {"date_of_birth": af["AF-02"]}}
-    runner = lambda pack_dir, **kw: run_case(pack_dir, spec=SPEC, vision=scan, llm=lambda **k: {}, **kw)
+    runner = lambda pack_dir, **kw: run_case(pack_dir, spec=SPEC, **models(scan), **kw)
     target = ev.make_target(KIT / "policy_v1.pdf", tmp_path / "out", KIT, runner=runner)
     out = target({"pack": "PK-03"})
     assert out["case_id"] == "PK-03" and set(out["_cost"]) >= {"llm_calls", "input_tokens", "reused_readings"}

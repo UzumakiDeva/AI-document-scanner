@@ -132,7 +132,7 @@ def render(r: dict, labels: dict | None = None) -> str:
         for a in r["additional_fields"]:
             who = src(a["source"]) if a.get("source") else ('<span class="src">typed in by the underwriter</span>'
                                                            if a.get("entered_by_reviewer") else "—")
-            o.append(f'<tr><td>{e(a["id"])}</td><td>{e(a["label"])}</td><td>{e(TYPE.get(a["document_type"], a["document_type"]))}</td>'
+            o.append(f'<tr><td>{e(a["id"])}</td><td>{e(a["label"])}</td><td>{e(L.get("doc_types", {}).get(a["document_type"]) or TYPE.get(a["document_type"], a["document_type"]))}</td>'
                      f'<td>{fmt_val(a["value"]) if a.get("value") is not None else chip(FS, "missing")}</td><td>{who}</td></tr>')
         o.append("</table>")
 
@@ -147,7 +147,7 @@ def render(r: dict, labels: dict | None = None) -> str:
     o.append("<h2>What is in the pack</h2><table><tr><th>File</th><th>Type</th><th>Belongs to</th><th>Relevant</th>"
              "<th>Date / period</th><th>Issuer</th><th>Legible</th><th>Complete</th><th>Duplicate of</th></tr>")
     for d in r["documents"]:
-        o.append(f'<tr><td>{e(d["file"])}</td><td>{e(TYPE[d["type"]])}</td><td>{e(OWN[d["belongs_to"]])}</td>'
+        o.append(f'<tr><td>{e(d["file"])}</td><td>{e(L.get("type_of_file", {}).get(d["file"]) or TYPE[d["type"]])}</td><td>{e(OWN[d["belongs_to"]])}</td>'
                  f'<td>{e(REL[d["relevant"]])}</td><td>{e(d["date_or_period"] or "—")}</td><td>{e(d["issuer"] or "—")}</td>'
                  f'<td>{e(LEG[d["legible"]])}</td><td>{"Yes" if d["complete"] == "yes" else "Pages missing"}</td>'
                  f'<td>{e(d["duplicate_of"] or "—")}</td></tr>')
@@ -155,9 +155,11 @@ def render(r: dict, labels: dict | None = None) -> str:
     return "\n".join(o)
 
 
-def labels_from_spec(spec) -> dict:
+def labels_from_spec(spec, reviews=None) -> dict:
+    names = {t.id: t.name for t in spec.all_doc_types()}
     return {"rules": {x.id: x.text for x in spec.rules}, "form_fields": {x.id: x.name for x in spec.form_fields},
-            "required_documents": {x.id: x.name for x in spec.required_documents}}
+            "required_documents": {x.id: x.name for x in spec.required_documents}, "doc_types": names,
+            "type_of_file": {r.result.file: names[r.result.type] for r in reviews or [] if r.result.type in names}}
 
 
 def write(results: dict, path: str | Path, labels: dict | None = None) -> Path:

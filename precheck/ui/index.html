@@ -247,14 +247,18 @@ async function policyView(id){
   const p = await api("/api/policies/" + encodeURIComponent(id)), err = h("div");
   const act = async (fn) => { setErr(err); try { await fn(); } catch (x) { setErr(err, x.message); } };
   const buttons = p.status === "draft" ? [
-    h("button", {onclick: () => act(async () => { await api("/api/policies/" + id + "/publish", {method: "POST"}); location.hash = "#/policies"; })}, "Looks right, save policy"),
+    h("button", {onclick: () => { if ((p.flagged_rules || []).length && !confirm("These rules were flagged for a closer look: " + p.flagged_rules.join(", ") + ". Save the policy anyway?")) return;
+      act(async () => { await api("/api/policies/" + id + "/publish", {method: "POST"}); location.hash = "#/policies"; }); }}, "Looks right, save policy"),
     h("button", {class: "danger", onclick: () => act(async () => { await api("/api/policies/" + id, {method: "DELETE"}); location.hash = "#/policies"; })}, "Discard")
   ] : [
     h("a", {class: "btn sec", href: "/api/policies/" + id + "/pdf", target: "_blank", rel: "noopener"}, "View original PDF"),
     h("button", {class: "danger", disabled: p.in_use > 0, title: p.in_use ? "Used by cases" : "",
       onclick: () => { if (confirm("Delete " + polName(p) + " permanently?")) act(async () => { await api("/api/policies/" + id, {method: "DELETE"}); location.hash = "#/policies"; }); }}, "Delete")];
   const rule = r => h("tr", {}, h("td", {}, h("span", {class: "code"}, r.id)), h("td", {}, r.text,
-    !r.checkable && h("div", {class: "badge warn", style: "margin-top:4px"}, "Cannot be checked automatically: will always go to a person"),
+    !r.checkable && h("div", {class: "badge warn", style: "margin-top:4px"}, "Cannot be checked automatically: will always go to a person" + (r.note ? " (" + r.note + ")" : "")),
+    r.checkable && r.restatement && h("div", {class: "mut"}, "Read as: ", h("em", {}, r.restatement)),
+    r.review_note && h("div", {class: "badge warn", style: "margin-top:4px"}, "Check this reading: " + r.review_note),
+    r.sensitive && h("div", {class: "badge warn", style: "margin-top:4px"}, "Uses a third party's or a protected attribute: confirm the policy really asks for it"),
     r.mismatch_is_finding && h("div", {class: "code"}, "A mismatch is reported as not met")));
   render(h("p", {}, h("a", {href: "#/policies"}, "← Policies")),
     h("div", {class: "spread"}, h("h2", {}, polName(p)), p.status === "draft" ? h("span", {class: "badge warn"}, "Draft") : h("span", {class: "badge ok"}, "Saved")),
@@ -262,9 +266,17 @@ async function policyView(id){
     p.manual_review_rules.length ? h("p", {class: "badge warn"}, plural(p.manual_review_rules.length, "rule") + " will always be left for a person to check: " + p.manual_review_rules.join(", ")) : null,
     h("div", {class: "row top"}, buttons), p.status === "published" && p.in_use ? h("small", {}, "Used by " + plural(p.in_use, "case") + ", so it cannot be deleted.") : null, err,
     h("h3", {}, "Token usage to read this policy"), h("div", {class: "card"}, p.usage.calls ? usageTable(p.usage) : h("span", {class: "mut"}, p.usage.reused ? "No model call: the rules were reused from a copy of this policy read earlier." : "No usage recorded: this policy was saved before usage tracking existed.")),
+    p.changes && h("div", {class: "card"}, h("h3", {style: "margin-top:0"}, "Changes since version " + p.changes.since_version),
+      Object.keys(p.changes.diff).length ? Object.entries(p.changes.diff).map(([k, v]) => h("div", {},
+        h("strong", {}, k.replace(/_/g, " ") + ": "),
+        [v.added.length ? "added " + v.added.join(", ") : null, v.removed.length ? "removed " + v.removed.join(", ") : null,
+         v.changed.length ? "changed " + v.changed.join(", ") : null].filter(Boolean).join("; "))) : h("span", {class: "mut"}, "Nothing differs from that version.")),
     h("h3", {}, "Rules (" + p.rules.length + ")"), h("div", {class: "card"}, h("table", {}, h("tbody", {}, p.rules.map(rule)))),
+    h("h3", {}, "Kinds of document (" + (p.doc_types || []).length + ")"),
+    h("div", {class: "card"}, h("table", {}, h("tbody", {}, (p.doc_types || []).map(t => h("tr", {}, h("td", {}, h("span", {class: "code"}, t.id)), h("td", {}, t.name, h("div", {class: "mut"}, t.description)))))))
+    ,
     h("h3", {}, "Application form fields (" + p.form_fields.length + ")"),
-    h("div", {class: "card"}, h("table", {}, h("tbody", {}, p.form_fields.map(f => h("tr", {}, h("td", {}, h("span", {class: "code"}, f.id)), h("td", {}, f.name)))))),
+    h("div", {class: "card"}, h("table", {}, h("tbody", {}, p.form_fields.map(f => h("tr", {}, h("td", {}, h("span", {class: "code"}, f.id)), h("td", {}, f.name, f.label && f.label !== f.name ? h("div", {class: "mut"}, "Printed as: " + f.label) : null)))))),
     h("h3", {}, "Required documents (" + p.required_documents.length + ")"),
     h("div", {class: "card"}, h("table", {}, h("tbody", {}, p.required_documents.map(d => h("tr", {}, h("td", {}, h("span", {class: "code"}, d.id)), h("td", {}, d.name, h("div", {class: "mut"}, d.requirement))))))));
 }
@@ -486,7 +498,7 @@ function additionalDocsCard(id, res, ad, busy, act, err){
         not_expired: exp.checked, max_age_months: age.value ? parseInt(age.value, 10) : null}); await rerun(); }, err); }},
       name, desc, own, h("label", {class: "row top"}, exp, "Date must not be past"), h("label", {class: "row top"}, "Dated within", age, "months"),
       h("button", {type: "submit", disabled: busy}, "Require and re-run")));
-  if (!parts.length) return add;   // nothing found or required: no section, only the small way to add a kind
+  if (!parts.length) return null;   // nothing found or required: show nothing, like Additional fields
   return h("div", {class: "card"}, h("h3", {style: "margin-top:0"}, "Additional documents"), parts.flat(), add);
 }
 
