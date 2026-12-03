@@ -1,0 +1,32 @@
+{
+ "pack": "H1-happy-path",
+ "loan": "home",
+ "about": "Everything present and valid; loan is 79.5% of valuation so no mortgage insurance is needed.",
+ "expected": {
+  "form_complete": true,
+  "rd": {
+   "RD-01": "present",
+   "RD-02": "present",
+   "RD-03": "present",
+   "RD-04": "present",
+   "RD-05": "present",
+   "RD-06": "present",
+   "RD-07": "present",
+   "RD-08": "present",
+   "RD-09": "not_required"
+  },
+  "rules": {
+   "EL-01": "satisfied",
+   "EL-02": "satisfied",
+   "EL-03": "satisfied",
+   "EL-04": "satisfied",
+   "EL-05": "satisfied",
+   "EL-06": "satisfied",
+   "VR-01": "satisfied",
+   "VR-02": "satisfied",
+   "VR-03": "satisfied",
+   "VR-04": "satisfied"
+  },
+  "not_relevant": null
+ }
+}

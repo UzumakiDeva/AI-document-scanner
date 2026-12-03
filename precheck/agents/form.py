@@ -77,9 +77,21 @@ def _disagree(rd: RequiredDoc, store, month: str, file: str) -> str | None:
     return None
 
 
+def _condition_text(rd: RequiredDoc, spec, store) -> str:
+    """The policy's condition in words with the values it was tested on, e.g. 'loan amount is more than 100000 (loan amount 80000)'."""
+    seen = []
+    for fid in X.facts_in(rd.only_if):
+        got = store.get(fid)
+        if got:
+            seen.append(f"{fid.replace('_', ' ')} {got[0].value}")
+    return X.render(rd.only_if) + (f" ({', '.join(seen)})" if seen else "")
+
+
 def _one(rd: RequiredDoc, spec, reviews, store, form, by_file, sub, months) -> RequiredDocument:
     R = lambda status, by=(), reason=None: RequiredDocument(id=rd.id, status=status, satisfied_by=sorted(by), reason=reason)
-    cands = [r for r in reviews if r.result.type == rd.doc_type and _usable(r)]
+    # the requirement's own owner counts: "applicant" needs a document tied to the applicant even if the kind is accepted from anyone
+    cands = [r for r in reviews if r.result.type == rd.doc_type and _usable(r)
+             and (rd.owner == "any" or r.result.belongs_to == "applicant")]
 
     if rd.form_complete:
         if not form.file:
@@ -94,15 +106,15 @@ def _one(rd: RequiredDoc, spec, reviews, store, form, by_file, sub, months) -> R
         ev = Evaluator(spec, c)
         try:
             needed = bool(ev.ev(rd.only_if))
-            basis = "; ".join(ev.calc) or X.render(rd.only_if)
+            basis = _condition_text(rd, spec, store)
             if not needed:
-                return R("not_required", reason=f"{basis}, so no {rd.name.lower()} is needed")
-            why = basis
+                return R("not_required", reason=f"Needed only if {basis}; that does not apply, so no {rd.name.lower()} is needed")
+            why = f"Needed because {basis}"
         except NeedsReview:
             why = "The condition for needing it cannot be established, so the document is treated as required"
         if not rd.per_required_month:
             if not cands:
-                return R("missing", reason=f"{why} and no {rd.name.lower()}")
+                return R("missing", reason=f"{why}; no {rd.name.lower()} in the pack")
             r0 = cands[0]
             d = _defect(r0)
             gaps = [x for x in rd.must_state if not any(f.source.file == r0.result.file for f in store.get(x))]

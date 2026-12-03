@@ -1,0 +1,26 @@
+{
+ "pack": "F1-happy-path",
+ "loan": "family",
+ "about": "Father 63 and mother 60 at maturity: both within their limits (65 and 62).",
+ "expected": {
+  "form_complete": true,
+  "rd": {
+   "RD-01": "present",
+   "RD-02": "present",
+   "RD-03": "present",
+   "RD-04": "present",
+   "RD-05": "present",
+   "RD-06": "present"
+  },
+  "rules": {
+   "EL-01": "satisfied",
+   "EL-02": "satisfied",
+   "EL-03": "satisfied",
+   "EL-04": "satisfied",
+   "VR-01": "satisfied",
+   "VR-02": "satisfied",
+   "VR-03": "satisfied"
+  },
+  "not_relevant": null
+ }
+}

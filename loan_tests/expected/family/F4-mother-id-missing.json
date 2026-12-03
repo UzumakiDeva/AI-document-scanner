@@ -1,0 +1,26 @@
+{
+ "pack": "F4-mother-id-missing",
+ "loan": "family",
+ "about": "No mother's ID: her age cannot be shown from a document.",
+ "expected": {
+  "form_complete": true,
+  "rd": {
+   "RD-01": "present",
+   "RD-02": "present",
+   "RD-03": "present",
+   "RD-04": "present",
+   "RD-05": "present",
+   "RD-06": "missing"
+  },
+  "rules": {
+   "EL-01": "satisfied",
+   "EL-02": "satisfied",
+   "EL-03": "needs_review",
+   "EL-04": "satisfied",
+   "VR-01": "satisfied",
+   "VR-02": "satisfied",
+   "VR-03": "needs_review"
+  },
+  "not_relevant": null
+ }
+}

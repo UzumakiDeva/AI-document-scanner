@@ -1,0 +1,16 @@
+{
+ "pack": "E6-scholarship-letter-missing-and-form-gaps",
+ "loan": "education",
+ "about": "A $3,000 scholarship is declared but there is no award letter; guarantor name and signature date are blank.",
+ "expected": {
+  "form_complete": false,
+  "rd": {
+   "RD-01": "incomplete",
+   "RD-08": "missing"
+  },
+  "rules": {
+   "VR-04": "needs_review"
+  },
+  "not_relevant": null
+ }
+}

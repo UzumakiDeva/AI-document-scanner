@@ -1,0 +1,23 @@
+{
+ "pack": "B5-conflicts-and-threshold-failures",
+ "loan": "business",
+ "about": "Declared turnover, registration number, business name and tax gross receipts disagree; net loss; credits $9k; returned payment; loan too large; business only 16 months old.",
+ "expected": {
+  "form_complete": true,
+  "rd": {
+   "RD-08": "present"
+  },
+  "rules": {
+   "EL-01": "not_satisfied",
+   "EL-03": "not_satisfied",
+   "EL-04": "not_satisfied",
+   "EL-05": "not_satisfied",
+   "EL-06": "not_satisfied",
+   "VR-02": "not_satisfied",
+   "VR-03": "not_satisfied",
+   "VR-04": "not_satisfied",
+   "VR-05": "not_satisfied"
+  },
+  "not_relevant": null
+ }
+}

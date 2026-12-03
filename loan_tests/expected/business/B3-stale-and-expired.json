@@ -1,0 +1,16 @@
+{
+ "pack": "B3-stale-and-expired",
+ "loan": "business",
+ "about": "Registration expired 30 Jun 2026, profit and loss dated 31 Mar 2024, utility bill dated 14 May 2026, ID expired.",
+ "expected": {
+  "form_complete": true,
+  "rd": {
+   "RD-02": "out_of_date",
+   "RD-03": "out_of_date",
+   "RD-05": "out_of_date",
+   "RD-07": "out_of_date"
+  },
+  "rules": {},
+  "not_relevant": null
+ }
+}

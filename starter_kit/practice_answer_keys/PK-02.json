@@ -1,0 +1,652 @@
+{
+  "case_id": "PK-02",
+  "policy_version": "1.0",
+  "summary": {
+    "documents": 11,
+    "not_relevant": 1,
+    "form_complete": true,
+    "required_documents_not_met": 0,
+    "rules_not_satisfied": 1,
+    "rules_needs_review": 0
+  },
+  "documents": [
+    {
+      "file": "application.pdf",
+      "type": "application_form",
+      "belongs_to": "applicant",
+      "relevant": "yes",
+      "date_or_period": "2026-10-06",
+      "issuer": "Harbourline Finance",
+      "legible": "yes",
+      "complete": "yes",
+      "duplicate_of": null,
+      "also_acceptable": {}
+    },
+    {
+      "file": "scan_0233.pdf",
+      "type": "photo_id",
+      "belongs_to": "applicant",
+      "relevant": "yes",
+      "date_or_period": "2032-05-02",
+      "issuer": "National Identity Registry",
+      "legible": "yes",
+      "complete": "yes",
+      "duplicate_of": null,
+      "also_acceptable": {}
+    },
+    {
+      "file": "energy_bill_sep.pdf",
+      "type": "proof_of_address",
+      "belongs_to": "applicant",
+      "relevant": "yes",
+      "date_or_period": "2026-09-09",
+      "issuer": "Clearwave Energy",
+      "legible": "yes",
+      "complete": "yes",
+      "duplicate_of": null,
+      "also_acceptable": {}
+    },
+    {
+      "file": "payslip_2026_07.pdf",
+      "type": "payslip",
+      "belongs_to": "applicant",
+      "relevant": "yes",
+      "date_or_period": "2026-07",
+      "issuer": "Meridian Health Services Ltd",
+      "legible": "yes",
+      "complete": "yes",
+      "duplicate_of": null,
+      "also_acceptable": {}
+    },
+    {
+      "file": "payslip_2026_08.pdf",
+      "type": "payslip",
+      "belongs_to": "applicant",
+      "relevant": "yes",
+      "date_or_period": "2026-08",
+      "issuer": "Meridian Health Services Ltd",
+      "legible": "yes",
+      "complete": "yes",
+      "duplicate_of": null,
+      "also_acceptable": {}
+    },
+    {
+      "file": "payslip_2026_09.pdf",
+      "type": "payslip",
+      "belongs_to": "applicant",
+      "relevant": "yes",
+      "date_or_period": "2026-09",
+      "issuer": "Meridian Health Services Ltd",
+      "legible": "yes",
+      "complete": "yes",
+      "duplicate_of": null,
+      "also_acceptable": {}
+    },
+    {
+      "file": "bank_jul.pdf",
+      "type": "bank_statement",
+      "belongs_to": "applicant",
+      "relevant": "yes",
+      "date_or_period": "2026-07",
+      "issuer": "Northmere Savings Bank",
+      "legible": "yes",
+      "complete": "yes",
+      "duplicate_of": null,
+      "also_acceptable": {}
+    },
+    {
+      "file": "bank_aug.pdf",
+      "type": "bank_statement",
+      "belongs_to": "applicant",
+      "relevant": "yes",
+      "date_or_period": "2026-08",
+      "issuer": "Northmere Savings Bank",
+      "legible": "yes",
+      "complete": "yes",
+      "duplicate_of": null,
+      "also_acceptable": {}
+    },
+    {
+      "file": "bank_sep.pdf",
+      "type": "bank_statement",
+      "belongs_to": "applicant",
+      "relevant": "yes",
+      "date_or_period": "2026-09",
+      "issuer": "Northmere Savings Bank",
+      "legible": "yes",
+      "complete": "yes",
+      "duplicate_of": null,
+      "also_acceptable": {}
+    },
+    {
+      "file": "scan_0234.pdf",
+      "type": "employment_letter",
+      "belongs_to": "applicant",
+      "relevant": "yes",
+      "date_or_period": "2026-09-18",
+      "issuer": "Meridian Health Services Ltd",
+      "legible": "yes",
+      "complete": "yes",
+      "duplicate_of": null,
+      "also_acceptable": {}
+    },
+    {
+      "file": "document_0611.pdf",
+      "type": "other",
+      "belongs_to": "applicant",
+      "relevant": "no",
+      "date_or_period": "2026-09-21",
+      "issuer": "Pulse Fitness Club",
+      "legible": "yes",
+      "complete": "yes",
+      "duplicate_of": null,
+      "also_acceptable": {}
+    }
+  ],
+  "application_form": {
+    "file": "application.pdf",
+    "complete": true,
+    "fields": [
+      {
+        "id": "AF-01",
+        "status": "present",
+        "value": "Margaret Ellison",
+        "source": {
+          "file": "application.pdf",
+          "page": 1
+        },
+        "also_acceptable": {}
+      },
+      {
+        "id": "AF-02",
+        "status": "present",
+        "value": "1966-03-22",
+        "source": {
+          "file": "application.pdf",
+          "page": 1
+        },
+        "also_acceptable": {}
+      },
+      {
+        "id": "AF-03",
+        "status": "present",
+        "value": "7 Rowan Court, Riverside, Fennmoor 40715",
+        "source": {
+          "file": "application.pdf",
+          "page": 1
+        },
+        "also_acceptable": {}
+      },
+      {
+        "id": "AF-04",
+        "status": "present",
+        "value": "071 3390 2284",
+        "source": {
+          "file": "application.pdf",
+          "page": 1
+        },
+        "also_acceptable": {}
+      },
+      {
+        "id": "AF-05",
+        "status": "present",
+        "value": "Meridian Health Services Ltd",
+        "source": {
+          "file": "application.pdf",
+          "page": 1
+        },
+        "also_acceptable": {}
+      },
+      {
+        "id": "AF-06",
+        "status": "present",
+        "value": "2025-07-01",
+        "source": {
+          "file": "application.pdf",
+          "page": 1
+        },
+        "also_acceptable": {}
+      },
+      {
+        "id": "AF-07",
+        "status": "present",
+        "value": "Permanent",
+        "source": {
+          "file": "application.pdf",
+          "page": 1
+        },
+        "also_acceptable": {}
+      },
+      {
+        "id": "AF-08",
+        "status": "present",
+        "value": 2880.0,
+        "source": {
+          "file": "application.pdf",
+          "page": 1
+        },
+        "also_acceptable": {}
+      },
+      {
+        "id": "AF-09",
+        "status": "present",
+        "value": "12000.00 over 72 months",
+        "source": {
+          "file": "application.pdf",
+          "page": 2
+        },
+        "also_acceptable": {}
+      },
+      {
+        "id": "AF-10",
+        "status": "present",
+        "value": "2026-10-03",
+        "source": {
+          "file": "application.pdf",
+          "page": 2
+        },
+        "also_acceptable": {}
+      }
+    ]
+  },
+  "required_documents": [
+    {
+      "id": "RD-01",
+      "status": "present",
+      "satisfied_by": [
+        "application.pdf"
+      ],
+      "reason": null,
+      "also_acceptable": {}
+    },
+    {
+      "id": "RD-02",
+      "status": "present",
+      "satisfied_by": [
+        "scan_0233.pdf"
+      ],
+      "reason": null,
+      "also_acceptable": {}
+    },
+    {
+      "id": "RD-03",
+      "status": "present",
+      "satisfied_by": [
+        "energy_bill_sep.pdf"
+      ],
+      "reason": null,
+      "also_acceptable": {}
+    },
+    {
+      "id": "RD-04",
+      "status": "present",
+      "satisfied_by": [
+        "payslip_2026_07.pdf",
+        "payslip_2026_08.pdf",
+        "payslip_2026_09.pdf"
+      ],
+      "reason": null,
+      "also_acceptable": {}
+    },
+    {
+      "id": "RD-05",
+      "status": "present",
+      "satisfied_by": [
+        "bank_jul.pdf",
+        "bank_aug.pdf",
+        "bank_sep.pdf"
+      ],
+      "reason": null,
+      "also_acceptable": {}
+    },
+    {
+      "id": "RD-06",
+      "status": "present",
+      "satisfied_by": [
+        "scan_0234.pdf"
+      ],
+      "reason": null,
+      "also_acceptable": {}
+    }
+  ],
+  "policy_results": [
+    {
+      "rule_id": "EL-01",
+      "result": "satisfied",
+      "values": [
+        {
+          "name": "date_of_birth",
+          "value": "1966-03-22",
+          "source": {
+            "file": "scan_0233.pdf",
+            "page": 1
+          }
+        },
+        {
+          "name": "submission_date",
+          "value": "2026-10-06",
+          "source": {
+            "file": "application.pdf",
+            "page": 2
+          }
+        }
+      ],
+      "calculation": "age on 2026-10-06 = 60",
+      "reason": null,
+      "also_acceptable": {}
+    },
+    {
+      "rule_id": "EL-02",
+      "result": "not_satisfied",
+      "values": [
+        {
+          "name": "date_of_birth",
+          "value": "1966-03-22",
+          "source": {
+            "file": "scan_0233.pdf",
+            "page": 1
+          }
+        },
+        {
+          "name": "loan_term_months",
+          "value": 72,
+          "source": {
+            "file": "application.pdf",
+            "page": 2
+          }
+        },
+        {
+          "name": "submission_date",
+          "value": "2026-10-06",
+          "source": {
+            "file": "application.pdf",
+            "page": 2
+          }
+        }
+      ],
+      "calculation": "2026-10-06 + 72 months = 2032-10-06; age on 2032-10-06 = 66",
+      "reason": "Age 66 at end of term, above 65",
+      "also_acceptable": {}
+    },
+    {
+      "rule_id": "EL-03",
+      "result": "satisfied",
+      "values": [
+        {
+          "name": "employment_type",
+          "value": "Permanent",
+          "source": {
+            "file": "application.pdf",
+            "page": 1
+          }
+        },
+        {
+          "name": "employment_type",
+          "value": "Permanent",
+          "source": {
+            "file": "scan_0234.pdf",
+            "page": 1
+          }
+        }
+      ],
+      "calculation": null,
+      "reason": null,
+      "also_acceptable": {}
+    },
+    {
+      "rule_id": "EL-04",
+      "result": "satisfied",
+      "values": [
+        {
+          "name": "employment_start_date",
+          "value": "2025-07-01",
+          "source": {
+            "file": "application.pdf",
+            "page": 1
+          }
+        },
+        {
+          "name": "submission_date",
+          "value": "2026-10-06",
+          "source": {
+            "file": "application.pdf",
+            "page": 2
+          }
+        }
+      ],
+      "calculation": "completed months from 2025-07-01 to 2026-10-06 = 15",
+      "reason": null,
+      "also_acceptable": {}
+    },
+    {
+      "rule_id": "EL-05",
+      "result": "satisfied",
+      "values": [
+        {
+          "name": "net_pay_2026_07",
+          "value": 2880.0,
+          "source": {
+            "file": "payslip_2026_07.pdf",
+            "page": 1
+          }
+        },
+        {
+          "name": "net_pay_2026_08",
+          "value": 2880.0,
+          "source": {
+            "file": "payslip_2026_08.pdf",
+            "page": 1
+          }
+        },
+        {
+          "name": "net_pay_2026_09",
+          "value": 2880.0,
+          "source": {
+            "file": "payslip_2026_09.pdf",
+            "page": 1
+          }
+        }
+      ],
+      "calculation": "(2880.00 + 2880.00 + 2880.00) / 3 = 2880.00",
+      "reason": null,
+      "also_acceptable": {}
+    },
+    {
+      "rule_id": "EL-06",
+      "result": "satisfied",
+      "values": [
+        {
+          "name": "loan_amount",
+          "value": 12000.0,
+          "source": {
+            "file": "application.pdf",
+            "page": 2
+          }
+        },
+        {
+          "name": "net_pay_2026_07",
+          "value": 2880.0,
+          "source": {
+            "file": "payslip_2026_07.pdf",
+            "page": 1
+          }
+        },
+        {
+          "name": "net_pay_2026_08",
+          "value": 2880.0,
+          "source": {
+            "file": "payslip_2026_08.pdf",
+            "page": 1
+          }
+        },
+        {
+          "name": "net_pay_2026_09",
+          "value": 2880.0,
+          "source": {
+            "file": "payslip_2026_09.pdf",
+            "page": 1
+          }
+        }
+      ],
+      "calculation": "8 x 2880.00 = 23040.00; loan 12000.00",
+      "reason": null,
+      "also_acceptable": {}
+    },
+    {
+      "rule_id": "EL-07",
+      "result": "satisfied",
+      "values": [
+        {
+          "name": "returned_items_2026_07",
+          "value": 0,
+          "source": {
+            "file": "bank_jul.pdf",
+            "page": 1
+          }
+        },
+        {
+          "name": "returned_items_2026_08",
+          "value": 0,
+          "source": {
+            "file": "bank_aug.pdf",
+            "page": 1
+          }
+        },
+        {
+          "name": "returned_items_2026_09",
+          "value": 0,
+          "source": {
+            "file": "bank_sep.pdf",
+            "page": 1
+          }
+        }
+      ],
+      "calculation": null,
+      "reason": null,
+      "also_acceptable": {}
+    },
+    {
+      "rule_id": "VR-01",
+      "result": "satisfied",
+      "values": [
+        {
+          "name": "name_on_form",
+          "value": "Margaret Ellison",
+          "source": {
+            "file": "application.pdf",
+            "page": 1
+          }
+        },
+        {
+          "name": "date_of_birth_on_form",
+          "value": "1966-03-22",
+          "source": {
+            "file": "application.pdf",
+            "page": 1
+          }
+        },
+        {
+          "name": "name_on_id",
+          "value": "Margaret Ellison",
+          "source": {
+            "file": "scan_0233.pdf",
+            "page": 1
+          }
+        },
+        {
+          "name": "date_of_birth_on_id",
+          "value": "1966-03-22",
+          "source": {
+            "file": "scan_0233.pdf",
+            "page": 1
+          }
+        }
+      ],
+      "calculation": null,
+      "reason": null,
+      "also_acceptable": {}
+    },
+    {
+      "rule_id": "VR-02",
+      "result": "satisfied",
+      "values": [
+        {
+          "name": "declared_net_monthly_income",
+          "value": 2880.0,
+          "source": {
+            "file": "application.pdf",
+            "page": 1
+          }
+        },
+        {
+          "name": "net_pay_2026_07",
+          "value": 2880.0,
+          "source": {
+            "file": "payslip_2026_07.pdf",
+            "page": 1
+          }
+        },
+        {
+          "name": "net_pay_2026_08",
+          "value": 2880.0,
+          "source": {
+            "file": "payslip_2026_08.pdf",
+            "page": 1
+          }
+        },
+        {
+          "name": "net_pay_2026_09",
+          "value": 2880.0,
+          "source": {
+            "file": "payslip_2026_09.pdf",
+            "page": 1
+          }
+        }
+      ],
+      "calculation": "|2880.00 - 2880.00| / 2880.00 = 0.0%",
+      "reason": null,
+      "also_acceptable": {}
+    },
+    {
+      "rule_id": "VR-03",
+      "result": "satisfied",
+      "values": [
+        {
+          "name": "employer_on_form",
+          "value": "Meridian Health Services Ltd",
+          "source": {
+            "file": "application.pdf",
+            "page": 1
+          }
+        },
+        {
+          "name": "employer_on_payslip",
+          "value": "Meridian Health Services Ltd",
+          "source": {
+            "file": "payslip_2026_07.pdf",
+            "page": 1
+          }
+        },
+        {
+          "name": "employer_on_payslip",
+          "value": "Meridian Health Services Ltd",
+          "source": {
+            "file": "payslip_2026_08.pdf",
+            "page": 1
+          }
+        },
+        {
+          "name": "employer_on_payslip",
+          "value": "Meridian Health Services Ltd",
+          "source": {
+            "file": "payslip_2026_09.pdf",
+            "page": 1
+          }
+        }
+      ],
+      "calculation": null,
+      "reason": null,
+      "also_acceptable": {}
+    }
+  ]
+}

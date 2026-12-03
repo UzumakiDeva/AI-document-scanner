@@ -1,0 +1,18 @@
+{
+ "pack": "B4-someone-elses-documents",
+ "loan": "business",
+ "about": "The registration certificate is for a business owned by someone else and the August statement is another company's.",
+ "expected": {
+  "form_complete": true,
+  "rd": {
+   "RD-03": "missing",
+   "RD-04": "incomplete"
+  },
+  "rules": {
+   "EL-04": "needs_review",
+   "VR-03": "needs_review",
+   "VR-04": "needs_review"
+  },
+  "not_relevant": null
+ }
+}

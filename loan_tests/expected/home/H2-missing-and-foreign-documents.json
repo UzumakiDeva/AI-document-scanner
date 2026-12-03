@@ -1,0 +1,18 @@
+{
+ "pack": "H2-missing-and-foreign-documents",
+ "loan": "home",
+ "about": "No July payslip, no valuation report, no title deed; an education admission letter and a gold appraisal are mixed in.",
+ "expected": {
+  "form_complete": true,
+  "rd": {
+   "RD-04": "incomplete",
+   "RD-07": "missing",
+   "RD-08": "missing"
+  },
+  "rules": {
+   "EL-03": "needs_review",
+   "EL-04": "needs_review"
+  },
+  "not_relevant": 2
+ }
+}

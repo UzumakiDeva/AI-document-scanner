@@ -1,0 +1,26 @@
+{
+ "pack": "F3-both-parents-too-old",
+ "loan": "family",
+ "about": "Father born 1958 (73) and mother born 1962 (69) at maturity.",
+ "expected": {
+  "form_complete": true,
+  "rd": {
+   "RD-01": "present",
+   "RD-02": "present",
+   "RD-03": "present",
+   "RD-04": "present",
+   "RD-05": "present",
+   "RD-06": "present"
+  },
+  "rules": {
+   "EL-01": "satisfied",
+   "EL-02": "not_satisfied",
+   "EL-03": "not_satisfied",
+   "EL-04": "satisfied",
+   "VR-01": "satisfied",
+   "VR-02": "satisfied",
+   "VR-03": "satisfied"
+  },
+  "not_relevant": null
+ }
+}

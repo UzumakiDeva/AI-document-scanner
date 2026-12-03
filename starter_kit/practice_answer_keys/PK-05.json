@@ -1,0 +1,618 @@
+{
+  "case_id": "PK-05",
+  "policy_version": "1.0",
+  "summary": {
+    "documents": 9,
+    "not_relevant": 0,
+    "form_complete": true,
+    "required_documents_not_met": 1,
+    "rules_not_satisfied": 1,
+    "rules_needs_review": 0
+  },
+  "documents": [
+    {
+      "file": "application.pdf",
+      "type": "application_form",
+      "belongs_to": "applicant",
+      "relevant": "yes",
+      "date_or_period": "2026-10-06",
+      "issuer": "Harbourline Finance",
+      "legible": "yes",
+      "complete": "yes",
+      "duplicate_of": null,
+      "also_acceptable": {}
+    },
+    {
+      "file": "scan_0611.pdf",
+      "type": "photo_id",
+      "belongs_to": "applicant",
+      "relevant": "yes",
+      "date_or_period": "2026-06-30",
+      "issuer": "National Identity Registry",
+      "legible": "yes",
+      "complete": "yes",
+      "duplicate_of": null,
+      "also_acceptable": {}
+    },
+    {
+      "file": "scan_0612.pdf",
+      "type": "proof_of_address",
+      "belongs_to": "applicant",
+      "relevant": "yes",
+      "date_or_period": "2026-09-03",
+      "issuer": "Clearwave Energy",
+      "legible": "yes",
+      "complete": "yes",
+      "duplicate_of": null,
+      "also_acceptable": {}
+    },
+    {
+      "file": "payslip_jul.pdf",
+      "type": "payslip",
+      "belongs_to": "applicant",
+      "relevant": "yes",
+      "date_or_period": "2026-07",
+      "issuer": "Silverpine Hospitality Ltd",
+      "legible": "yes",
+      "complete": "yes",
+      "duplicate_of": null,
+      "also_acceptable": {}
+    },
+    {
+      "file": "payslip_aug.pdf",
+      "type": "payslip",
+      "belongs_to": "applicant",
+      "relevant": "yes",
+      "date_or_period": "2026-08",
+      "issuer": "Silverpine Hospitality Ltd",
+      "legible": "yes",
+      "complete": "yes",
+      "duplicate_of": null,
+      "also_acceptable": {}
+    },
+    {
+      "file": "payslip_sep.pdf",
+      "type": "payslip",
+      "belongs_to": "applicant",
+      "relevant": "yes",
+      "date_or_period": "2026-09",
+      "issuer": "Silverpine Hospitality Ltd",
+      "legible": "yes",
+      "complete": "yes",
+      "duplicate_of": null,
+      "also_acceptable": {}
+    },
+    {
+      "file": "statement_jul.pdf",
+      "type": "bank_statement",
+      "belongs_to": "applicant",
+      "relevant": "yes",
+      "date_or_period": "2026-07",
+      "issuer": "Larkfield Bank",
+      "legible": "yes",
+      "complete": "yes",
+      "duplicate_of": null,
+      "also_acceptable": {}
+    },
+    {
+      "file": "statement_aug.pdf",
+      "type": "bank_statement",
+      "belongs_to": "applicant",
+      "relevant": "yes",
+      "date_or_period": "2026-08",
+      "issuer": "Larkfield Bank",
+      "legible": "yes",
+      "complete": "yes",
+      "duplicate_of": null,
+      "also_acceptable": {}
+    },
+    {
+      "file": "statement_sep.pdf",
+      "type": "bank_statement",
+      "belongs_to": "applicant",
+      "relevant": "yes",
+      "date_or_period": "2026-09",
+      "issuer": "Larkfield Bank",
+      "legible": "yes",
+      "complete": "yes",
+      "duplicate_of": null,
+      "also_acceptable": {}
+    }
+  ],
+  "application_form": {
+    "file": "application.pdf",
+    "complete": true,
+    "fields": [
+      {
+        "id": "AF-01",
+        "status": "present",
+        "value": "Ethan Brooks",
+        "source": {
+          "file": "application.pdf",
+          "page": 1
+        },
+        "also_acceptable": {}
+      },
+      {
+        "id": "AF-02",
+        "status": "present",
+        "value": "1996-02-08",
+        "source": {
+          "file": "application.pdf",
+          "page": 1
+        },
+        "also_acceptable": {}
+      },
+      {
+        "id": "AF-03",
+        "status": "present",
+        "value": "58 Linden Road, Northgate, Marrowby 40556",
+        "source": {
+          "file": "application.pdf",
+          "page": 1
+        },
+        "also_acceptable": {}
+      },
+      {
+        "id": "AF-04",
+        "status": "present",
+        "value": "073 6102 9945",
+        "source": {
+          "file": "application.pdf",
+          "page": 1
+        },
+        "also_acceptable": {}
+      },
+      {
+        "id": "AF-05",
+        "status": "present",
+        "value": "Silverpine Hospitality Ltd",
+        "source": {
+          "file": "application.pdf",
+          "page": 1
+        },
+        "also_acceptable": {}
+      },
+      {
+        "id": "AF-06",
+        "status": "present",
+        "value": "2022-05-16",
+        "source": {
+          "file": "application.pdf",
+          "page": 1
+        },
+        "also_acceptable": {}
+      },
+      {
+        "id": "AF-07",
+        "status": "present",
+        "value": "Permanent",
+        "source": {
+          "file": "application.pdf",
+          "page": 1
+        },
+        "also_acceptable": {}
+      },
+      {
+        "id": "AF-08",
+        "status": "present",
+        "value": 1760.0,
+        "source": {
+          "file": "application.pdf",
+          "page": 1
+        },
+        "also_acceptable": {}
+      },
+      {
+        "id": "AF-09",
+        "status": "present",
+        "value": "8000.00 over 36 months",
+        "source": {
+          "file": "application.pdf",
+          "page": 2
+        },
+        "also_acceptable": {}
+      },
+      {
+        "id": "AF-10",
+        "status": "present",
+        "value": "2026-10-02",
+        "source": {
+          "file": "application.pdf",
+          "page": 2
+        },
+        "also_acceptable": {}
+      }
+    ]
+  },
+  "required_documents": [
+    {
+      "id": "RD-01",
+      "status": "present",
+      "satisfied_by": [
+        "application.pdf"
+      ],
+      "reason": null,
+      "also_acceptable": {}
+    },
+    {
+      "id": "RD-02",
+      "status": "out_of_date",
+      "satisfied_by": [
+        "scan_0611.pdf"
+      ],
+      "reason": "ID expired on 2026-06-30, before the submission date 2026-10-06",
+      "also_acceptable": {}
+    },
+    {
+      "id": "RD-03",
+      "status": "present",
+      "satisfied_by": [
+        "scan_0612.pdf"
+      ],
+      "reason": null,
+      "also_acceptable": {}
+    },
+    {
+      "id": "RD-04",
+      "status": "present",
+      "satisfied_by": [
+        "payslip_jul.pdf",
+        "payslip_aug.pdf",
+        "payslip_sep.pdf"
+      ],
+      "reason": null,
+      "also_acceptable": {}
+    },
+    {
+      "id": "RD-05",
+      "status": "present",
+      "satisfied_by": [
+        "statement_jul.pdf",
+        "statement_aug.pdf",
+        "statement_sep.pdf"
+      ],
+      "reason": null,
+      "also_acceptable": {}
+    },
+    {
+      "id": "RD-06",
+      "status": "not_required",
+      "satisfied_by": [],
+      "reason": "52 months in employment, so no letter is needed",
+      "also_acceptable": {}
+    }
+  ],
+  "policy_results": [
+    {
+      "rule_id": "EL-01",
+      "result": "satisfied",
+      "values": [
+        {
+          "name": "date_of_birth",
+          "value": "1996-02-08",
+          "source": {
+            "file": "scan_0611.pdf",
+            "page": 1
+          }
+        },
+        {
+          "name": "submission_date",
+          "value": "2026-10-06",
+          "source": {
+            "file": "application.pdf",
+            "page": 2
+          }
+        }
+      ],
+      "calculation": "age on 2026-10-06 = 30",
+      "reason": null,
+      "also_acceptable": {}
+    },
+    {
+      "rule_id": "EL-02",
+      "result": "satisfied",
+      "values": [
+        {
+          "name": "date_of_birth",
+          "value": "1996-02-08",
+          "source": {
+            "file": "scan_0611.pdf",
+            "page": 1
+          }
+        },
+        {
+          "name": "loan_term_months",
+          "value": 36,
+          "source": {
+            "file": "application.pdf",
+            "page": 2
+          }
+        },
+        {
+          "name": "submission_date",
+          "value": "2026-10-06",
+          "source": {
+            "file": "application.pdf",
+            "page": 2
+          }
+        }
+      ],
+      "calculation": "2026-10-06 + 36 months = 2029-10-06; age on 2029-10-06 = 33",
+      "reason": null,
+      "also_acceptable": {}
+    },
+    {
+      "rule_id": "EL-03",
+      "result": "satisfied",
+      "values": [
+        {
+          "name": "employment_type",
+          "value": "Permanent",
+          "source": {
+            "file": "application.pdf",
+            "page": 1
+          }
+        }
+      ],
+      "calculation": null,
+      "reason": null,
+      "also_acceptable": {}
+    },
+    {
+      "rule_id": "EL-04",
+      "result": "satisfied",
+      "values": [
+        {
+          "name": "employment_start_date",
+          "value": "2022-05-16",
+          "source": {
+            "file": "application.pdf",
+            "page": 1
+          }
+        },
+        {
+          "name": "submission_date",
+          "value": "2026-10-06",
+          "source": {
+            "file": "application.pdf",
+            "page": 2
+          }
+        }
+      ],
+      "calculation": "completed months from 2022-05-16 to 2026-10-06 = 52",
+      "reason": null,
+      "also_acceptable": {}
+    },
+    {
+      "rule_id": "EL-05",
+      "result": "not_satisfied",
+      "values": [
+        {
+          "name": "net_pay_2026_07",
+          "value": 1760.0,
+          "source": {
+            "file": "payslip_jul.pdf",
+            "page": 1
+          }
+        },
+        {
+          "name": "net_pay_2026_08",
+          "value": 1760.0,
+          "source": {
+            "file": "payslip_aug.pdf",
+            "page": 1
+          }
+        },
+        {
+          "name": "net_pay_2026_09",
+          "value": 1760.0,
+          "source": {
+            "file": "payslip_sep.pdf",
+            "page": 1
+          }
+        }
+      ],
+      "calculation": "(1760.00 + 1760.00 + 1760.00) / 3 = 1760.00",
+      "reason": "Average 1760.00 is below 2000.00",
+      "also_acceptable": {}
+    },
+    {
+      "rule_id": "EL-06",
+      "result": "satisfied",
+      "values": [
+        {
+          "name": "loan_amount",
+          "value": 8000.0,
+          "source": {
+            "file": "application.pdf",
+            "page": 2
+          }
+        },
+        {
+          "name": "net_pay_2026_07",
+          "value": 1760.0,
+          "source": {
+            "file": "payslip_jul.pdf",
+            "page": 1
+          }
+        },
+        {
+          "name": "net_pay_2026_08",
+          "value": 1760.0,
+          "source": {
+            "file": "payslip_aug.pdf",
+            "page": 1
+          }
+        },
+        {
+          "name": "net_pay_2026_09",
+          "value": 1760.0,
+          "source": {
+            "file": "payslip_sep.pdf",
+            "page": 1
+          }
+        }
+      ],
+      "calculation": "8 x 1760.00 = 14080.00; loan 8000.00",
+      "reason": null,
+      "also_acceptable": {}
+    },
+    {
+      "rule_id": "EL-07",
+      "result": "satisfied",
+      "values": [
+        {
+          "name": "returned_items_2026_07",
+          "value": 0,
+          "source": {
+            "file": "statement_jul.pdf",
+            "page": 1
+          }
+        },
+        {
+          "name": "returned_items_2026_08",
+          "value": 0,
+          "source": {
+            "file": "statement_aug.pdf",
+            "page": 1
+          }
+        },
+        {
+          "name": "returned_items_2026_09",
+          "value": 0,
+          "source": {
+            "file": "statement_sep.pdf",
+            "page": 1
+          }
+        }
+      ],
+      "calculation": null,
+      "reason": null,
+      "also_acceptable": {}
+    },
+    {
+      "rule_id": "VR-01",
+      "result": "satisfied",
+      "values": [
+        {
+          "name": "name_on_form",
+          "value": "Ethan Brooks",
+          "source": {
+            "file": "application.pdf",
+            "page": 1
+          }
+        },
+        {
+          "name": "date_of_birth_on_form",
+          "value": "1996-02-08",
+          "source": {
+            "file": "application.pdf",
+            "page": 1
+          }
+        },
+        {
+          "name": "name_on_id",
+          "value": "Ethan Brooks",
+          "source": {
+            "file": "scan_0611.pdf",
+            "page": 1
+          }
+        },
+        {
+          "name": "date_of_birth_on_id",
+          "value": "1996-02-08",
+          "source": {
+            "file": "scan_0611.pdf",
+            "page": 1
+          }
+        }
+      ],
+      "calculation": null,
+      "reason": null,
+      "also_acceptable": {}
+    },
+    {
+      "rule_id": "VR-02",
+      "result": "satisfied",
+      "values": [
+        {
+          "name": "declared_net_monthly_income",
+          "value": 1760.0,
+          "source": {
+            "file": "application.pdf",
+            "page": 1
+          }
+        },
+        {
+          "name": "net_pay_2026_07",
+          "value": 1760.0,
+          "source": {
+            "file": "payslip_jul.pdf",
+            "page": 1
+          }
+        },
+        {
+          "name": "net_pay_2026_08",
+          "value": 1760.0,
+          "source": {
+            "file": "payslip_aug.pdf",
+            "page": 1
+          }
+        },
+        {
+          "name": "net_pay_2026_09",
+          "value": 1760.0,
+          "source": {
+            "file": "payslip_sep.pdf",
+            "page": 1
+          }
+        }
+      ],
+      "calculation": "|1760.00 - 1760.00| / 1760.00 = 0.0%",
+      "reason": null,
+      "also_acceptable": {}
+    },
+    {
+      "rule_id": "VR-03",
+      "result": "satisfied",
+      "values": [
+        {
+          "name": "employer_on_form",
+          "value": "Silverpine Hospitality Ltd",
+          "source": {
+            "file": "application.pdf",
+            "page": 1
+          }
+        },
+        {
+          "name": "employer_on_payslip",
+          "value": "Silverpine Hospitality Ltd",
+          "source": {
+            "file": "payslip_jul.pdf",
+            "page": 1
+          }
+        },
+        {
+          "name": "employer_on_payslip",
+          "value": "Silverpine Hospitality Ltd",
+          "source": {
+            "file": "payslip_aug.pdf",
+            "page": 1
+          }
+        },
+        {
+          "name": "employer_on_payslip",
+          "value": "Silverpine Hospitality Ltd",
+          "source": {
+            "file": "payslip_sep.pdf",
+            "page": 1
+          }
+        }
+      ],
+      "calculation": null,
+      "reason": null,
+      "also_acceptable": {}
+    }
+  ]
+}

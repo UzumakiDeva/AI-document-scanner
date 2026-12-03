@@ -1,0 +1,15 @@
+{
+ "pack": "G3-stale-and-expired",
+ "loan": "gold",
+ "about": "Appraisal dated 10 Jul 2026, ID expired 31 Aug 2026, utility bill dated 2 May 2026.",
+ "expected": {
+  "form_complete": true,
+  "rd": {
+   "RD-02": "out_of_date",
+   "RD-03": "out_of_date",
+   "RD-04": "out_of_date"
+  },
+  "rules": {},
+  "not_relevant": null
+ }
+}

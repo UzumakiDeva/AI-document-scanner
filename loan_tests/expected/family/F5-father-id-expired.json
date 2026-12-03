@@ -1,0 +1,18 @@
+{
+ "pack": "F5-father-id-expired",
+ "loan": "family",
+ "about": "Father's card expired on 31 Aug 2026; mother's is valid.",
+ "expected": {
+  "form_complete": true,
+  "rd": {
+   "RD-01": "present",
+   "RD-02": "present",
+   "RD-03": "present",
+   "RD-04": "present",
+   "RD-05": "out_of_date",
+   "RD-06": "present"
+  },
+  "rules": {},
+  "not_relevant": null
+ }
+}

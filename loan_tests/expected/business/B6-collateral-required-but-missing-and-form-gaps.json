@@ -1,0 +1,14 @@
+{
+ "pack": "B6-collateral-required-but-missing-and-form-gaps",
+ "loan": "business",
+ "about": "Loan $110k needs a collateral valuation and none is supplied; business address and signature date blank.",
+ "expected": {
+  "form_complete": false,
+  "rd": {
+   "RD-01": "incomplete",
+   "RD-08": "missing"
+  },
+  "rules": {},
+  "not_relevant": null
+ }
+}

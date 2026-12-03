@@ -1,0 +1,15 @@
+{
+ "pack": "E3-stale-and-expired",
+ "loan": "education",
+ "about": "Admission letter dated 30 Jun 2025, guarantor's ID expired 31 Aug 2026, utility bill dated 20 May 2026.",
+ "expected": {
+  "form_complete": true,
+  "rd": {
+   "RD-03": "out_of_date",
+   "RD-04": "out_of_date",
+   "RD-06": "out_of_date"
+  },
+  "rules": {},
+  "not_relevant": null
+ }
+}

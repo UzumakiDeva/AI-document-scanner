@@ -1,0 +1,19 @@
+{
+ "pack": "E2-missing-and-foreign-documents",
+ "loan": "education",
+ "about": "No marksheet, no guarantor ID, no August guarantor payslip; a property valuation and a gold appraisal are mixed in.",
+ "expected": {
+  "form_complete": true,
+  "rd": {
+   "RD-05": "missing",
+   "RD-06": "missing",
+   "RD-07": "incomplete"
+  },
+  "rules": {
+   "EL-04": "needs_review",
+   "EL-05": "needs_review",
+   "VR-04": "needs_review"
+  },
+  "not_relevant": 2
+ }
+}

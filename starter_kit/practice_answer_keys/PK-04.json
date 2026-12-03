@@ -1,0 +1,618 @@
+{
+  "case_id": "PK-04",
+  "policy_version": "1.0",
+  "summary": {
+    "documents": 9,
+    "not_relevant": 0,
+    "form_complete": false,
+    "required_documents_not_met": 2,
+    "rules_not_satisfied": 0,
+    "rules_needs_review": 0
+  },
+  "documents": [
+    {
+      "file": "application_form.pdf",
+      "type": "application_form",
+      "belongs_to": "applicant",
+      "relevant": "yes",
+      "date_or_period": "2026-10-07",
+      "issuer": "Harbourline Finance",
+      "legible": "yes",
+      "complete": "yes",
+      "duplicate_of": null,
+      "also_acceptable": {}
+    },
+    {
+      "file": "scan_0520.pdf",
+      "type": "photo_id",
+      "belongs_to": "applicant",
+      "relevant": "yes",
+      "date_or_period": "2030-11-01",
+      "issuer": "National Identity Registry",
+      "legible": "yes",
+      "complete": "yes",
+      "duplicate_of": null,
+      "also_acceptable": {}
+    },
+    {
+      "file": "utility_bill.pdf",
+      "type": "proof_of_address",
+      "belongs_to": "applicant",
+      "relevant": "yes",
+      "date_or_period": "2026-04-20",
+      "issuer": "Clearwave Energy",
+      "legible": "yes",
+      "complete": "yes",
+      "duplicate_of": null,
+      "also_acceptable": {}
+    },
+    {
+      "file": "payslip_jul.pdf",
+      "type": "payslip",
+      "belongs_to": "applicant",
+      "relevant": "yes",
+      "date_or_period": "2026-07",
+      "issuer": "Bluegate Engineering Ltd",
+      "legible": "yes",
+      "complete": "yes",
+      "duplicate_of": null,
+      "also_acceptable": {}
+    },
+    {
+      "file": "payslip_aug.pdf",
+      "type": "payslip",
+      "belongs_to": "applicant",
+      "relevant": "yes",
+      "date_or_period": "2026-08",
+      "issuer": "Bluegate Engineering Ltd",
+      "legible": "yes",
+      "complete": "yes",
+      "duplicate_of": null,
+      "also_acceptable": {}
+    },
+    {
+      "file": "payslip_sep.pdf",
+      "type": "payslip",
+      "belongs_to": "applicant",
+      "relevant": "yes",
+      "date_or_period": "2026-09",
+      "issuer": "Bluegate Engineering Ltd",
+      "legible": "yes",
+      "complete": "yes",
+      "duplicate_of": null,
+      "also_acceptable": {}
+    },
+    {
+      "file": "statement_jul.pdf",
+      "type": "bank_statement",
+      "belongs_to": "applicant",
+      "relevant": "yes",
+      "date_or_period": "2026-07",
+      "issuer": "Northmere Savings Bank",
+      "legible": "yes",
+      "complete": "yes",
+      "duplicate_of": null,
+      "also_acceptable": {}
+    },
+    {
+      "file": "statement_aug.pdf",
+      "type": "bank_statement",
+      "belongs_to": "applicant",
+      "relevant": "yes",
+      "date_or_period": "2026-08",
+      "issuer": "Northmere Savings Bank",
+      "legible": "yes",
+      "complete": "yes",
+      "duplicate_of": null,
+      "also_acceptable": {}
+    },
+    {
+      "file": "statement_sep.pdf",
+      "type": "bank_statement",
+      "belongs_to": "applicant",
+      "relevant": "yes",
+      "date_or_period": "2026-09",
+      "issuer": "Northmere Savings Bank",
+      "legible": "yes",
+      "complete": "yes",
+      "duplicate_of": null,
+      "also_acceptable": {}
+    }
+  ],
+  "application_form": {
+    "file": "application_form.pdf",
+    "complete": false,
+    "fields": [
+      {
+        "id": "AF-01",
+        "status": "present",
+        "value": "Grace Whitfield",
+        "source": {
+          "file": "application_form.pdf",
+          "page": 1
+        },
+        "also_acceptable": {}
+      },
+      {
+        "id": "AF-02",
+        "status": "present",
+        "value": "1985-07-19",
+        "source": {
+          "file": "application_form.pdf",
+          "page": 1
+        },
+        "also_acceptable": {}
+      },
+      {
+        "id": "AF-03",
+        "status": "present",
+        "value": "2 Heron Way, Canal Side, Kettlewick 40874",
+        "source": {
+          "file": "application_form.pdf",
+          "page": 1
+        },
+        "also_acceptable": {}
+      },
+      {
+        "id": "AF-04",
+        "status": "missing",
+        "value": null,
+        "source": {
+          "file": "application_form.pdf",
+          "page": 1
+        },
+        "also_acceptable": {}
+      },
+      {
+        "id": "AF-05",
+        "status": "present",
+        "value": "Bluegate Engineering Ltd",
+        "source": {
+          "file": "application_form.pdf",
+          "page": 1
+        },
+        "also_acceptable": {}
+      },
+      {
+        "id": "AF-06",
+        "status": "present",
+        "value": "2018-09-03",
+        "source": {
+          "file": "application_form.pdf",
+          "page": 1
+        },
+        "also_acceptable": {}
+      },
+      {
+        "id": "AF-07",
+        "status": "present",
+        "value": "Permanent",
+        "source": {
+          "file": "application_form.pdf",
+          "page": 1
+        },
+        "also_acceptable": {}
+      },
+      {
+        "id": "AF-08",
+        "status": "present",
+        "value": 3420.0,
+        "source": {
+          "file": "application_form.pdf",
+          "page": 1
+        },
+        "also_acceptable": {}
+      },
+      {
+        "id": "AF-09",
+        "status": "present",
+        "value": "20000.00 over 60 months",
+        "source": {
+          "file": "application_form.pdf",
+          "page": 2
+        },
+        "also_acceptable": {}
+      },
+      {
+        "id": "AF-10",
+        "status": "missing",
+        "value": null,
+        "source": {
+          "file": "application_form.pdf",
+          "page": 2
+        },
+        "also_acceptable": {}
+      }
+    ]
+  },
+  "required_documents": [
+    {
+      "id": "RD-01",
+      "status": "incomplete",
+      "satisfied_by": [
+        "application_form.pdf"
+      ],
+      "reason": "Required fields missing: AF-04, AF-10",
+      "also_acceptable": {}
+    },
+    {
+      "id": "RD-02",
+      "status": "present",
+      "satisfied_by": [
+        "scan_0520.pdf"
+      ],
+      "reason": null,
+      "also_acceptable": {}
+    },
+    {
+      "id": "RD-03",
+      "status": "out_of_date",
+      "satisfied_by": [
+        "utility_bill.pdf"
+      ],
+      "reason": "Dated 2026-04-20, more than 3 months before submission",
+      "also_acceptable": {}
+    },
+    {
+      "id": "RD-04",
+      "status": "present",
+      "satisfied_by": [
+        "payslip_jul.pdf",
+        "payslip_aug.pdf",
+        "payslip_sep.pdf"
+      ],
+      "reason": null,
+      "also_acceptable": {}
+    },
+    {
+      "id": "RD-05",
+      "status": "present",
+      "satisfied_by": [
+        "statement_jul.pdf",
+        "statement_aug.pdf",
+        "statement_sep.pdf"
+      ],
+      "reason": null,
+      "also_acceptable": {}
+    },
+    {
+      "id": "RD-06",
+      "status": "not_required",
+      "satisfied_by": [],
+      "reason": "97 months in employment, so no letter is needed",
+      "also_acceptable": {}
+    }
+  ],
+  "policy_results": [
+    {
+      "rule_id": "EL-01",
+      "result": "satisfied",
+      "values": [
+        {
+          "name": "date_of_birth",
+          "value": "1985-07-19",
+          "source": {
+            "file": "scan_0520.pdf",
+            "page": 1
+          }
+        },
+        {
+          "name": "submission_date",
+          "value": "2026-10-07",
+          "source": {
+            "file": "application_form.pdf",
+            "page": 2
+          }
+        }
+      ],
+      "calculation": "age on 2026-10-07 = 41",
+      "reason": null,
+      "also_acceptable": {}
+    },
+    {
+      "rule_id": "EL-02",
+      "result": "satisfied",
+      "values": [
+        {
+          "name": "date_of_birth",
+          "value": "1985-07-19",
+          "source": {
+            "file": "scan_0520.pdf",
+            "page": 1
+          }
+        },
+        {
+          "name": "loan_term_months",
+          "value": 60,
+          "source": {
+            "file": "application_form.pdf",
+            "page": 2
+          }
+        },
+        {
+          "name": "submission_date",
+          "value": "2026-10-07",
+          "source": {
+            "file": "application_form.pdf",
+            "page": 2
+          }
+        }
+      ],
+      "calculation": "2026-10-07 + 60 months = 2031-10-07; age on 2031-10-07 = 46",
+      "reason": null,
+      "also_acceptable": {}
+    },
+    {
+      "rule_id": "EL-03",
+      "result": "satisfied",
+      "values": [
+        {
+          "name": "employment_type",
+          "value": "Permanent",
+          "source": {
+            "file": "application_form.pdf",
+            "page": 1
+          }
+        }
+      ],
+      "calculation": null,
+      "reason": null,
+      "also_acceptable": {}
+    },
+    {
+      "rule_id": "EL-04",
+      "result": "satisfied",
+      "values": [
+        {
+          "name": "employment_start_date",
+          "value": "2018-09-03",
+          "source": {
+            "file": "application_form.pdf",
+            "page": 1
+          }
+        },
+        {
+          "name": "submission_date",
+          "value": "2026-10-07",
+          "source": {
+            "file": "application_form.pdf",
+            "page": 2
+          }
+        }
+      ],
+      "calculation": "completed months from 2018-09-03 to 2026-10-07 = 97",
+      "reason": null,
+      "also_acceptable": {}
+    },
+    {
+      "rule_id": "EL-05",
+      "result": "satisfied",
+      "values": [
+        {
+          "name": "net_pay_2026_07",
+          "value": 3420.0,
+          "source": {
+            "file": "payslip_jul.pdf",
+            "page": 1
+          }
+        },
+        {
+          "name": "net_pay_2026_08",
+          "value": 3420.0,
+          "source": {
+            "file": "payslip_aug.pdf",
+            "page": 1
+          }
+        },
+        {
+          "name": "net_pay_2026_09",
+          "value": 3420.0,
+          "source": {
+            "file": "payslip_sep.pdf",
+            "page": 1
+          }
+        }
+      ],
+      "calculation": "(3420.00 + 3420.00 + 3420.00) / 3 = 3420.00",
+      "reason": null,
+      "also_acceptable": {}
+    },
+    {
+      "rule_id": "EL-06",
+      "result": "satisfied",
+      "values": [
+        {
+          "name": "loan_amount",
+          "value": 20000.0,
+          "source": {
+            "file": "application_form.pdf",
+            "page": 2
+          }
+        },
+        {
+          "name": "net_pay_2026_07",
+          "value": 3420.0,
+          "source": {
+            "file": "payslip_jul.pdf",
+            "page": 1
+          }
+        },
+        {
+          "name": "net_pay_2026_08",
+          "value": 3420.0,
+          "source": {
+            "file": "payslip_aug.pdf",
+            "page": 1
+          }
+        },
+        {
+          "name": "net_pay_2026_09",
+          "value": 3420.0,
+          "source": {
+            "file": "payslip_sep.pdf",
+            "page": 1
+          }
+        }
+      ],
+      "calculation": "8 x 3420.00 = 27360.00; loan 20000.00",
+      "reason": null,
+      "also_acceptable": {}
+    },
+    {
+      "rule_id": "EL-07",
+      "result": "satisfied",
+      "values": [
+        {
+          "name": "returned_items_2026_07",
+          "value": 0,
+          "source": {
+            "file": "statement_jul.pdf",
+            "page": 1
+          }
+        },
+        {
+          "name": "returned_items_2026_08",
+          "value": 0,
+          "source": {
+            "file": "statement_aug.pdf",
+            "page": 1
+          }
+        },
+        {
+          "name": "returned_items_2026_09",
+          "value": 0,
+          "source": {
+            "file": "statement_sep.pdf",
+            "page": 1
+          }
+        }
+      ],
+      "calculation": null,
+      "reason": null,
+      "also_acceptable": {}
+    },
+    {
+      "rule_id": "VR-01",
+      "result": "satisfied",
+      "values": [
+        {
+          "name": "name_on_form",
+          "value": "Grace Whitfield",
+          "source": {
+            "file": "application_form.pdf",
+            "page": 1
+          }
+        },
+        {
+          "name": "date_of_birth_on_form",
+          "value": "1985-07-19",
+          "source": {
+            "file": "application_form.pdf",
+            "page": 1
+          }
+        },
+        {
+          "name": "name_on_id",
+          "value": "Grace Whitfield",
+          "source": {
+            "file": "scan_0520.pdf",
+            "page": 1
+          }
+        },
+        {
+          "name": "date_of_birth_on_id",
+          "value": "1985-07-19",
+          "source": {
+            "file": "scan_0520.pdf",
+            "page": 1
+          }
+        }
+      ],
+      "calculation": null,
+      "reason": null,
+      "also_acceptable": {}
+    },
+    {
+      "rule_id": "VR-02",
+      "result": "satisfied",
+      "values": [
+        {
+          "name": "declared_net_monthly_income",
+          "value": 3420.0,
+          "source": {
+            "file": "application_form.pdf",
+            "page": 1
+          }
+        },
+        {
+          "name": "net_pay_2026_07",
+          "value": 3420.0,
+          "source": {
+            "file": "payslip_jul.pdf",
+            "page": 1
+          }
+        },
+        {
+          "name": "net_pay_2026_08",
+          "value": 3420.0,
+          "source": {
+            "file": "payslip_aug.pdf",
+            "page": 1
+          }
+        },
+        {
+          "name": "net_pay_2026_09",
+          "value": 3420.0,
+          "source": {
+            "file": "payslip_sep.pdf",
+            "page": 1
+          }
+        }
+      ],
+      "calculation": "|3420.00 - 3420.00| / 3420.00 = 0.0%",
+      "reason": null,
+      "also_acceptable": {}
+    },
+    {
+      "rule_id": "VR-03",
+      "result": "satisfied",
+      "values": [
+        {
+          "name": "employer_on_form",
+          "value": "Bluegate Engineering Ltd",
+          "source": {
+            "file": "application_form.pdf",
+            "page": 1
+          }
+        },
+        {
+          "name": "employer_on_payslip",
+          "value": "Bluegate Engineering Ltd",
+          "source": {
+            "file": "payslip_jul.pdf",
+            "page": 1
+          }
+        },
+        {
+          "name": "employer_on_payslip",
+          "value": "Bluegate Engineering Ltd",
+          "source": {
+            "file": "payslip_aug.pdf",
+            "page": 1
+          }
+        },
+        {
+          "name": "employer_on_payslip",
+          "value": "Bluegate Engineering Ltd",
+          "source": {
+            "file": "payslip_sep.pdf",
+            "page": 1
+          }
+        }
+      ],
+      "calculation": null,
+      "reason": null,
+      "also_acceptable": {}
+    }
+  ]
+}

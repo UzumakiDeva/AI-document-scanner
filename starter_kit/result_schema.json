@@ -1,0 +1,312 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Precheck case results",
+  "description": "The exported results file for one case (must-have M7). Same format as the practice answer keys.",
+  "type": "object",
+  "required": [
+    "case_id",
+    "policy_version",
+    "summary",
+    "documents",
+    "application_form",
+    "required_documents",
+    "policy_results"
+  ],
+  "$defs": {
+    "source": {
+      "type": "object",
+      "required": [
+        "file",
+        "page"
+      ],
+      "properties": {
+        "file": {
+          "type": "string"
+        },
+        "page": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "value": {
+      "type": "object",
+      "required": [
+        "name",
+        "value",
+        "source"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "value": {
+          "type": [
+            "string",
+            "number",
+            "boolean",
+            "null"
+          ]
+        },
+        "source": {
+          "$ref": "#/$defs/source"
+        }
+      }
+    }
+  },
+  "properties": {
+    "case_id": {
+      "type": "string"
+    },
+    "policy_version": {
+      "type": "string"
+    },
+    "summary": {
+      "type": "object",
+      "required": [
+        "documents",
+        "not_relevant",
+        "form_complete",
+        "required_documents_not_met",
+        "rules_not_satisfied",
+        "rules_needs_review"
+      ],
+      "properties": {
+        "documents": {
+          "type": "integer"
+        },
+        "not_relevant": {
+          "type": "integer"
+        },
+        "form_complete": {
+          "type": "boolean"
+        },
+        "required_documents_not_met": {
+          "type": "integer"
+        },
+        "rules_not_satisfied": {
+          "type": "integer"
+        },
+        "rules_needs_review": {
+          "type": "integer"
+        }
+      }
+    },
+    "documents": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "file",
+          "type",
+          "belongs_to",
+          "relevant",
+          "date_or_period",
+          "issuer",
+          "legible",
+          "complete",
+          "duplicate_of"
+        ],
+        "properties": {
+          "file": {
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "application_form",
+              "photo_id",
+              "proof_of_address",
+              "payslip",
+              "bank_statement",
+              "employment_letter",
+              "other",
+              "undetermined"
+            ]
+          },
+          "belongs_to": {
+            "enum": [
+              "applicant",
+              "someone_else",
+              "unknown"
+            ]
+          },
+          "relevant": {
+            "enum": [
+              "yes",
+              "no",
+              "unknown"
+            ]
+          },
+          "date_or_period": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "issuer": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "legible": {
+            "enum": [
+              "yes",
+              "partly",
+              "no"
+            ]
+          },
+          "complete": {
+            "enum": [
+              "yes",
+              "pages_missing"
+            ]
+          },
+          "duplicate_of": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      }
+    },
+    "application_form": {
+      "type": "object",
+      "required": [
+        "file",
+        "complete",
+        "fields"
+      ],
+      "properties": {
+        "file": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "complete": {
+          "type": "boolean"
+        },
+        "fields": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "status",
+              "value",
+              "source"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^AF-[0-9]{2}$"
+              },
+              "status": {
+                "enum": [
+                  "present",
+                  "missing",
+                  "unreadable"
+                ]
+              },
+              "value": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "source": {
+                "$ref": "#/$defs/source"
+              }
+            }
+          }
+        }
+      }
+    },
+    "required_documents": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "status",
+          "satisfied_by",
+          "reason"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^RD-[0-9]{2}$"
+          },
+          "status": {
+            "enum": [
+              "present",
+              "missing",
+              "out_of_date",
+              "incomplete",
+              "not_required"
+            ]
+          },
+          "satisfied_by": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      }
+    },
+    "policy_results": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "rule_id",
+          "result",
+          "values",
+          "calculation",
+          "reason"
+        ],
+        "properties": {
+          "rule_id": {
+            "type": "string",
+            "pattern": "^(EL|VR)-[0-9]{2}$"
+          },
+          "result": {
+            "enum": [
+              "satisfied",
+              "not_satisfied",
+              "needs_review"
+            ]
+          },
+          "values": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/value"
+            }
+          },
+          "calculation": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

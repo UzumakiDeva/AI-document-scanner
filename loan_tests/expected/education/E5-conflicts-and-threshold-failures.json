@@ -1,0 +1,20 @@
+{
+ "pack": "E5-conflicts-and-threshold-failures",
+ "loan": "education",
+ "about": "Fee, institution and guarantor name disagree with documents; marks 54%; guarantor pay $2,400; loan too large; course starts in 2028; scanned ID.",
+ "expected": {
+  "form_complete": true,
+  "rd": {},
+  "rules": {
+   "EL-02": "not_satisfied",
+   "EL-03": "not_satisfied",
+   "EL-04": "not_satisfied",
+   "EL-05": "not_satisfied",
+   "EL-06": "not_satisfied",
+   "VR-02": "not_satisfied",
+   "VR-03": "not_satisfied",
+   "VR-04": "not_satisfied"
+  },
+  "not_relevant": null
+ }
+}

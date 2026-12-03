@@ -1,0 +1,22 @@
+{
+ "pack": "B2-missing-and-foreign-documents",
+ "loan": "business",
+ "about": "No April statement, no profit and loss, no tax return; a marksheet and a house sale agreement are mixed in.",
+ "expected": {
+  "form_complete": true,
+  "rd": {
+   "RD-04": "incomplete",
+   "RD-05": "missing",
+   "RD-06": "missing"
+  },
+  "rules": {
+   "EL-02": "needs_review",
+   "EL-03": "needs_review",
+   "EL-04": "needs_review",
+   "EL-06": "needs_review",
+   "VR-02": "needs_review",
+   "VR-05": "needs_review"
+  },
+  "not_relevant": 2
+ }
+}

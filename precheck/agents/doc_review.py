@@ -27,11 +27,16 @@ You review one document from a loan application pack. Return one JSON object:
 {"type": one of %s|other|undetermined,
  "suggested_kind": when type is "other" and the kind of document is recognisable, a short generic name (2-4 words, e.g. "Tax return"), else null,
  "person_name": name of the person the document is about, full name in 'Given Surname' order, or null,
+ "subjects": the people and organisations the document is about or made out to (account holder, buyer, owner, taxpayer, employee, business),
+   NOT the issuer and NOT people who only sign or prepare it: [{"name": as printed, "kind": "person"|"organisation"}], [] if none,
+ "references": identifiers printed on it that can tie it to an application: the street address of the property or premises, registration,
+   account or policy numbers, as printed (at most 4), [] if none,
  "date_or_period": see below or null,
  "issuer": see below or null,
  "legible": "yes"|"partly"|"no"}
 Types:
 %s
+Two types that differ only by whose document it is (for example a guarantor's ID and the applicant's ID) are the same kind of document: pick either one, whose it is is decided afterwards from the name; never answer undetermined for that reason.
 other = a recognisable document that is none of these types; undetermined = you cannot tell what it is (then date and issuer are null).
 Use YYYY-MM-DD for dates and YYYY-MM for months. Never guess: use null when not shown."""
 
@@ -52,10 +57,27 @@ class DocReview:
     method: str                       # text | llm_text | vision
     extra: dict = field(default_factory=dict)
     text_key: str = ""                # normalised content, for duplicate detection
+    subjects: list = field(default_factory=list)    # [{name, kind}] the document is about (people, organisations)
+    references: list = field(default_factory=list)  # addresses / numbers that can tie it to the application
 
 
 def norm(s: str | None) -> str:
     return " ".join((s or "").lower().split())
+
+
+def role_person(r) -> str | None:
+    """Who a document in another person's role is about: the person it names, else the first person among its subjects."""
+    return r.person_name or next((x["name"] for x in r.subjects if x["kind"] == "person"), None)
+
+
+def who_key(s: str | None) -> str:
+    """A person's name for comparison: case, spacing and the order of the words do not matter ('Nambiar Priya' = 'Priya Nambiar')."""
+    return " ".join(sorted(norm(s).split()))
+
+
+def _loose(s: str | None) -> str:
+    """Letters and digits only, lower case: '14 Orchid Crescent, Millbrook' equals '14 orchid crescent millbrook'."""
+    return "".join(c for c in (s or "").lower() if c.isalnum())
 
 
 def _clean(raw: dict, types: list[DocTypeDecl]) -> dict:
@@ -71,7 +93,12 @@ def _clean(raw: dict, types: list[DocTypeDecl]) -> dict:
         dp = None
     lg = raw.get("legible") if raw.get("legible") in ("yes", "partly", "no") else "partly"
     sk = raw.get("suggested_kind")
-    return dict(type=t, person_name=raw.get("person_name") or None, date_or_period=dp,
+    subs = [{"name": " ".join(str(x["name"]).split()), "kind": "organisation" if x.get("kind") == "organisation" else "person"}
+            for x in (raw.get("subjects") if isinstance(raw.get("subjects"), list) else [])
+            if isinstance(x, dict) and isinstance(x.get("name"), str) and x["name"].strip()][:6]
+    refs = [" ".join(x.split()) for x in (raw.get("references") if isinstance(raw.get("references"), list) else [])
+            if isinstance(x, str) and x.strip()][:4]
+    return dict(type=t, person_name=raw.get("person_name") or None, subjects=subs, references=refs, date_or_period=dp,
                 issuer=None if t == "undetermined" else (raw.get("issuer") or None),
                 legible=lg, suggested_kind=sk if t == "other" and isinstance(sk, str) else None)
 
@@ -107,8 +134,8 @@ def read_document(doc: IngestedDoc, pdf_path: Path, ledger: Ledger, types=None, 
                   vision=complete_json_vision) -> tuple[dict, str]:
     """Fields + method for one file: one model reading, cached by file hash and the declared types."""
     types = _types(types)
-    unreadable = dict(type="undetermined", person_name=None, date_or_period=None, issuer=None, legible="no",
-                      suggested_kind=None)
+    unreadable = dict(type="undetermined", person_name=None, subjects=[], references=[], date_or_period=None, issuer=None,
+                      legible="no", suggested_kind=None)
     if not doc.readable or (not doc.is_scan and len(doc.text.split()) < 5):
         return unreadable, "text"
     key = _cache_key(doc.sha256, types)
@@ -137,6 +164,24 @@ def applicant_name(reviews: dict[str, "DocReview"], form_types: set[str]) -> str
     return reviews[forms[0]].person_name if forms else None
 
 
+def _role_on_form(name: str, roles: list[DocTypeDecl], form_raw: str) -> str | None:
+    """Of several roles (father, mother), the one whose label stands closest before this person's name on the form."""
+    toks = name.lower().split()
+    i = -1
+    for k in range(len(toks)):   # 'Iyer Rajan' on a card is 'Rajan Iyer' on the form: try every rotation and the reverse order
+        for cand in (toks[k:] + toks[:k], (toks[k:] + toks[:k])[::-1]):
+            i = form_raw.find(" ".join(cand)) if toks else -1
+            if i >= 0:
+                break
+        if i >= 0:
+            break
+    if i < 0:
+        return None
+    before = form_raw[max(0, i - 120):i]
+    best = max(((before.rfind(t.subject.lower()), t.id) for t in roles), default=(-1, None))
+    return best[1] if best[0] >= 0 else None
+
+
 def review_pack(docs: list[IngestedDoc], folder: Path, ledger: Ledger | None = None, workers: int | None = None,
                 types: list[DocTypeDecl] | None = None, discover: bool = False, ignored: set | None = None,
                 **kw) -> list[DocReview]:
@@ -151,15 +196,58 @@ def review_pack(docs: list[IngestedDoc], folder: Path, ledger: Ledger | None = N
                                   date_or_period=f["date_or_period"], issuer=f["issuer"],
                                   legible=f["legible"], complete="pages_missing" if d.pages_missing else "yes",
                                   duplicate_of=None),
-            person_name=f["person_name"], method=method, text_key=norm(d.text))
+            person_name=f["person_name"], method=method, text_key=norm(d.text),
+            subjects=f.get("subjects") or [], references=f.get("references") or [])
         k = f.get("suggested_kind")
         if (discover and isinstance(k, str) and k.strip() and len(k) <= 40 and not amendments.SENSITIVE.search(k)
                 and amendments.doc_key(k) not in (ignored or set())):
             reviews[d.file].extra = {"suggested_kind": " ".join(k.split())}
-    me = norm(applicant_name(reviews, {t.id for t in types if t.is_form}))
+    form_types = {t.id for t in types if t.is_form}
+    me = who_key(applicant_name(reviews, form_types))
+    form_text = _loose(" ".join(d.text for d in docs if reviews[d.file].result.type in form_types))
+    on_form = lambda x: len(_loose(x)) >= 5 and _loose(x) in form_text   # an organisation, address or number the application itself states
+    form_words = {"".join(c for c in w if c.isalnum()) for w in " ".join(d.text for d in docs if reviews[d.file].result.type in form_types).lower().split()}
+    person_on_form = lambda key: bool(key) and all("".join(c for c in w if c.isalnum()) in form_words for w in key.split())
+    roles = {t.id for t in types if t.subject != "applicant"}
+    # the same kind of document for several people: the model reads the kind, the name on it says whose it is. With more than one
+    # other person (father's and mother's cards) the role is the one whose label stands just before that name on the application form.
+    form_raw = " ".join(" ".join(d.text.lower().replace("\u2019", "'").split()) for d in docs if reviews[d.file].result.type in form_types)
+    kinds: dict[str, list[DocTypeDecl]] = {}
+    for t in types:
+        if t.same_kind_as:
+            kinds.setdefault(t.same_kind_as, []).append(t)
+    for base, roles_ in kinds.items():
+        for r in reviews.values():
+            if r.result.type not in (base, *(x.id for x in roles_)) or not r.person_name:
+                continue
+            if who_key(r.person_name) == me:
+                r.result.type = base
+            elif len(roles_) == 1:
+                r.result.type = roles_[0].id
+            else:
+                r.result.type = _role_on_form(r.person_name, roles_, form_raw) or (r.result.type if r.result.type != base else base)
+    known = [x for r in reviews.values() if r.person_name and who_key(r.person_name) == me
+             for x in [*[o["name"] for o in r.subjects if o["kind"] == "organisation"], *r.references]]
+    known = [_loose(x) for x in known if len(_loose(x)) >= 5]
+    on_form = lambda x, _f=on_form: _f(x) or any(_loose(x) == k for k in known)   # also what the applicant's own documents already name
     for r in reviews.values():
-        t, who = r.result.type, norm(r.person_name)
-        r.result.belongs_to = "unknown" if not who or not me else "applicant" if who == me else "someone_else"
+        t, who = r.result.type, who_key(r.person_name)
+        org = next((x["name"] for x in r.subjects if x["kind"] == "organisation" and (not who or who_key(x["name"]) == who)), None)
+        if t in roles:
+            who = who_key(role_person(r))
+            r.result.belongs_to = "unknown" if not who else "applicant" if who == me else "someone_else"
+        elif who and me and who == me:
+            r.result.belongs_to = "applicant"
+        elif who and not org:
+            r.result.belongs_to = "unknown" if not me else "someone_else"
+        else:   # about no person: tied to the applicant through the business, property or number the application names
+            linked = (org is not None and on_form(org)) or any(on_form(x) for x in r.references) \
+                or any(on_form(x["name"]) for x in r.subjects if x["kind"] == "organisation")
+            others = [x for x in r.subjects if x["kind"] == "organisation"]
+            if any(x["kind"] == "person" for x in r.subjects) and not any(who_key(x["name"]) == me for x in r.subjects):
+                linked = False   # it names people, and none of them is the applicant
+                others = others or [{}]
+            r.result.belongs_to = "applicant" if linked and me else "someone_else" if others and me and not linked else "unknown"
         own = owners.get(t, "applicant")
         if t == "undetermined":
             r.result.relevant = "unknown"
@@ -171,6 +259,18 @@ def review_pack(docs: list[IngestedDoc], folder: Path, ledger: Ledger | None = N
             r.result.relevant = "yes"
         else:
             r.result.relevant = "unknown"
+    # documents about another person in a stated role (a guarantor's ID and payslips): they count when the person is not the
+    # applicant. When one kind carries several different people, only the person the application itself names counts.
+    for tid in roles:
+        same = [r for r in reviews.values() if r.result.type == tid]
+        people = {who_key(role_person(r)) for r in same if role_person(r)} - {me}
+        if len(people) > 1:
+            named = {x for x in people if person_on_form(x)}
+            count = {x: sum(who_key(role_person(r)) == x for r in same) for x in people}
+            people = named or {max(count, key=count.get)}
+        for r in same:
+            who = who_key(role_person(r))
+            r.result.relevant = "unknown" if not who else "yes" if who in people else "no"
     # duplicates: later file name is the duplicate of the earlier identical document
     seen: dict[tuple, str] = {}
     for f in sorted(reviews, key=str.lower):

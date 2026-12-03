@@ -1,0 +1,571 @@
+{
+  "case_id": "PK-03",
+  "policy_version": "1.0",
+  "summary": {
+    "documents": 8,
+    "not_relevant": 0,
+    "form_complete": true,
+    "required_documents_not_met": 2,
+    "rules_not_satisfied": 0,
+    "rules_needs_review": 3
+  },
+  "documents": [
+    {
+      "file": "application_form.pdf",
+      "type": "application_form",
+      "belongs_to": "applicant",
+      "relevant": "yes",
+      "date_or_period": "2026-10-05",
+      "issuer": "Harbourline Finance",
+      "legible": "yes",
+      "complete": "yes",
+      "duplicate_of": null,
+      "also_acceptable": {}
+    },
+    {
+      "file": "scan_0412.pdf",
+      "type": "photo_id",
+      "belongs_to": "applicant",
+      "relevant": "yes",
+      "date_or_period": "2033-01-19",
+      "issuer": "National Identity Registry",
+      "legible": "yes",
+      "complete": "yes",
+      "duplicate_of": null,
+      "also_acceptable": {}
+    },
+    {
+      "file": "payslip_jul.pdf",
+      "type": "payslip",
+      "belongs_to": "applicant",
+      "relevant": "yes",
+      "date_or_period": "2026-07",
+      "issuer": "Copperleaf Retail Ltd",
+      "legible": "yes",
+      "complete": "yes",
+      "duplicate_of": null,
+      "also_acceptable": {}
+    },
+    {
+      "file": "payslip_sep.pdf",
+      "type": "payslip",
+      "belongs_to": "applicant",
+      "relevant": "yes",
+      "date_or_period": "2026-09",
+      "issuer": "Copperleaf Retail Ltd",
+      "legible": "yes",
+      "complete": "yes",
+      "duplicate_of": null,
+      "also_acceptable": {}
+    },
+    {
+      "file": "upload_0417.pdf",
+      "type": "payslip",
+      "belongs_to": "applicant",
+      "relevant": "yes",
+      "date_or_period": "2026-07",
+      "issuer": "Copperleaf Retail Ltd",
+      "legible": "yes",
+      "complete": "yes",
+      "duplicate_of": "payslip_jul.pdf",
+      "also_acceptable": {}
+    },
+    {
+      "file": "statement_jul.pdf",
+      "type": "bank_statement",
+      "belongs_to": "applicant",
+      "relevant": "yes",
+      "date_or_period": "2026-07",
+      "issuer": "Larkfield Bank",
+      "legible": "yes",
+      "complete": "yes",
+      "duplicate_of": null,
+      "also_acceptable": {}
+    },
+    {
+      "file": "statement_aug.pdf",
+      "type": "bank_statement",
+      "belongs_to": "applicant",
+      "relevant": "yes",
+      "date_or_period": "2026-08",
+      "issuer": "Larkfield Bank",
+      "legible": "yes",
+      "complete": "yes",
+      "duplicate_of": null,
+      "also_acceptable": {}
+    },
+    {
+      "file": "statement_sep.pdf",
+      "type": "bank_statement",
+      "belongs_to": "applicant",
+      "relevant": "yes",
+      "date_or_period": "2026-09",
+      "issuer": "Larkfield Bank",
+      "legible": "yes",
+      "complete": "yes",
+      "duplicate_of": null,
+      "also_acceptable": {}
+    }
+  ],
+  "application_form": {
+    "file": "application_form.pdf",
+    "complete": true,
+    "fields": [
+      {
+        "id": "AF-01",
+        "status": "present",
+        "value": "Owen Hartley",
+        "source": {
+          "file": "application_form.pdf",
+          "page": 1
+        },
+        "also_acceptable": {}
+      },
+      {
+        "id": "AF-02",
+        "status": "present",
+        "value": "1992-11-05",
+        "source": {
+          "file": "application_form.pdf",
+          "page": 1
+        },
+        "also_acceptable": {}
+      },
+      {
+        "id": "AF-03",
+        "status": "present",
+        "value": "31 Wren Street, Old Town, Glenhallow 40326",
+        "source": {
+          "file": "application_form.pdf",
+          "page": 1
+        },
+        "also_acceptable": {}
+      },
+      {
+        "id": "AF-04",
+        "status": "present",
+        "value": "072 5518 0473",
+        "source": {
+          "file": "application_form.pdf",
+          "page": 1
+        },
+        "also_acceptable": {}
+      },
+      {
+        "id": "AF-05",
+        "status": "present",
+        "value": "Copperleaf Retail Ltd",
+        "source": {
+          "file": "application_form.pdf",
+          "page": 1
+        },
+        "also_acceptable": {}
+      },
+      {
+        "id": "AF-06",
+        "status": "present",
+        "value": "2021-04-12",
+        "source": {
+          "file": "application_form.pdf",
+          "page": 1
+        },
+        "also_acceptable": {}
+      },
+      {
+        "id": "AF-07",
+        "status": "present",
+        "value": "Permanent",
+        "source": {
+          "file": "application_form.pdf",
+          "page": 1
+        },
+        "also_acceptable": {}
+      },
+      {
+        "id": "AF-08",
+        "status": "present",
+        "value": 2240.0,
+        "source": {
+          "file": "application_form.pdf",
+          "page": 1
+        },
+        "also_acceptable": {}
+      },
+      {
+        "id": "AF-09",
+        "status": "present",
+        "value": "9000.00 over 36 months",
+        "source": {
+          "file": "application_form.pdf",
+          "page": 2
+        },
+        "also_acceptable": {}
+      },
+      {
+        "id": "AF-10",
+        "status": "present",
+        "value": "2026-10-01",
+        "source": {
+          "file": "application_form.pdf",
+          "page": 2
+        },
+        "also_acceptable": {}
+      }
+    ]
+  },
+  "required_documents": [
+    {
+      "id": "RD-01",
+      "status": "present",
+      "satisfied_by": [
+        "application_form.pdf"
+      ],
+      "reason": null,
+      "also_acceptable": {}
+    },
+    {
+      "id": "RD-02",
+      "status": "present",
+      "satisfied_by": [
+        "scan_0412.pdf"
+      ],
+      "reason": null,
+      "also_acceptable": {}
+    },
+    {
+      "id": "RD-03",
+      "status": "missing",
+      "satisfied_by": [],
+      "reason": "No proof of address in the pack",
+      "also_acceptable": {}
+    },
+    {
+      "id": "RD-04",
+      "status": "incomplete",
+      "satisfied_by": [
+        "payslip_jul.pdf",
+        "payslip_sep.pdf"
+      ],
+      "reason": "No payslips for 2026-08",
+      "also_acceptable": {}
+    },
+    {
+      "id": "RD-05",
+      "status": "present",
+      "satisfied_by": [
+        "statement_jul.pdf",
+        "statement_aug.pdf",
+        "statement_sep.pdf"
+      ],
+      "reason": null,
+      "also_acceptable": {}
+    },
+    {
+      "id": "RD-06",
+      "status": "not_required",
+      "satisfied_by": [],
+      "reason": "65 months in employment, so no letter is needed",
+      "also_acceptable": {}
+    }
+  ],
+  "policy_results": [
+    {
+      "rule_id": "EL-01",
+      "result": "satisfied",
+      "values": [
+        {
+          "name": "date_of_birth",
+          "value": "1992-11-05",
+          "source": {
+            "file": "scan_0412.pdf",
+            "page": 1
+          }
+        },
+        {
+          "name": "submission_date",
+          "value": "2026-10-05",
+          "source": {
+            "file": "application_form.pdf",
+            "page": 2
+          }
+        }
+      ],
+      "calculation": "age on 2026-10-05 = 33",
+      "reason": null,
+      "also_acceptable": {}
+    },
+    {
+      "rule_id": "EL-02",
+      "result": "satisfied",
+      "values": [
+        {
+          "name": "date_of_birth",
+          "value": "1992-11-05",
+          "source": {
+            "file": "scan_0412.pdf",
+            "page": 1
+          }
+        },
+        {
+          "name": "loan_term_months",
+          "value": 36,
+          "source": {
+            "file": "application_form.pdf",
+            "page": 2
+          }
+        },
+        {
+          "name": "submission_date",
+          "value": "2026-10-05",
+          "source": {
+            "file": "application_form.pdf",
+            "page": 2
+          }
+        }
+      ],
+      "calculation": "2026-10-05 + 36 months = 2029-10-05; age on 2029-10-05 = 36",
+      "reason": null,
+      "also_acceptable": {}
+    },
+    {
+      "rule_id": "EL-03",
+      "result": "satisfied",
+      "values": [
+        {
+          "name": "employment_type",
+          "value": "Permanent",
+          "source": {
+            "file": "application_form.pdf",
+            "page": 1
+          }
+        }
+      ],
+      "calculation": null,
+      "reason": null,
+      "also_acceptable": {}
+    },
+    {
+      "rule_id": "EL-04",
+      "result": "satisfied",
+      "values": [
+        {
+          "name": "employment_start_date",
+          "value": "2021-04-12",
+          "source": {
+            "file": "application_form.pdf",
+            "page": 1
+          }
+        },
+        {
+          "name": "submission_date",
+          "value": "2026-10-05",
+          "source": {
+            "file": "application_form.pdf",
+            "page": 2
+          }
+        }
+      ],
+      "calculation": "completed months from 2021-04-12 to 2026-10-05 = 65",
+      "reason": null,
+      "also_acceptable": {}
+    },
+    {
+      "rule_id": "EL-05",
+      "result": "needs_review",
+      "values": [
+        {
+          "name": "net_pay_2026_07",
+          "value": 2240.0,
+          "source": {
+            "file": "payslip_jul.pdf",
+            "page": 1
+          }
+        },
+        {
+          "name": "net_pay_2026_09",
+          "value": 2240.0,
+          "source": {
+            "file": "payslip_sep.pdf",
+            "page": 1
+          }
+        }
+      ],
+      "calculation": null,
+      "reason": "Payslips for the 3 required months are not all in the pack, so the average cannot be calculated",
+      "also_acceptable": {}
+    },
+    {
+      "rule_id": "EL-06",
+      "result": "needs_review",
+      "values": [
+        {
+          "name": "loan_amount",
+          "value": 9000.0,
+          "source": {
+            "file": "application_form.pdf",
+            "page": 2
+          }
+        },
+        {
+          "name": "net_pay_2026_07",
+          "value": 2240.0,
+          "source": {
+            "file": "payslip_jul.pdf",
+            "page": 1
+          }
+        },
+        {
+          "name": "net_pay_2026_09",
+          "value": 2240.0,
+          "source": {
+            "file": "payslip_sep.pdf",
+            "page": 1
+          }
+        }
+      ],
+      "calculation": null,
+      "reason": "Payslips for the 3 required months are not all in the pack, so the average cannot be calculated",
+      "also_acceptable": {}
+    },
+    {
+      "rule_id": "EL-07",
+      "result": "satisfied",
+      "values": [
+        {
+          "name": "returned_items_2026_07",
+          "value": 0,
+          "source": {
+            "file": "statement_jul.pdf",
+            "page": 1
+          }
+        },
+        {
+          "name": "returned_items_2026_08",
+          "value": 0,
+          "source": {
+            "file": "statement_aug.pdf",
+            "page": 1
+          }
+        },
+        {
+          "name": "returned_items_2026_09",
+          "value": 0,
+          "source": {
+            "file": "statement_sep.pdf",
+            "page": 1
+          }
+        }
+      ],
+      "calculation": null,
+      "reason": null,
+      "also_acceptable": {}
+    },
+    {
+      "rule_id": "VR-01",
+      "result": "satisfied",
+      "values": [
+        {
+          "name": "name_on_form",
+          "value": "Owen Hartley",
+          "source": {
+            "file": "application_form.pdf",
+            "page": 1
+          }
+        },
+        {
+          "name": "date_of_birth_on_form",
+          "value": "1992-11-05",
+          "source": {
+            "file": "application_form.pdf",
+            "page": 1
+          }
+        },
+        {
+          "name": "name_on_id",
+          "value": "Owen Hartley",
+          "source": {
+            "file": "scan_0412.pdf",
+            "page": 1
+          }
+        },
+        {
+          "name": "date_of_birth_on_id",
+          "value": "1992-11-05",
+          "source": {
+            "file": "scan_0412.pdf",
+            "page": 1
+          }
+        }
+      ],
+      "calculation": null,
+      "reason": null,
+      "also_acceptable": {}
+    },
+    {
+      "rule_id": "VR-02",
+      "result": "needs_review",
+      "values": [
+        {
+          "name": "declared_net_monthly_income",
+          "value": 2240.0,
+          "source": {
+            "file": "application_form.pdf",
+            "page": 1
+          }
+        },
+        {
+          "name": "net_pay_2026_07",
+          "value": 2240.0,
+          "source": {
+            "file": "payslip_jul.pdf",
+            "page": 1
+          }
+        },
+        {
+          "name": "net_pay_2026_09",
+          "value": 2240.0,
+          "source": {
+            "file": "payslip_sep.pdf",
+            "page": 1
+          }
+        }
+      ],
+      "calculation": null,
+      "reason": "Payslips for the 3 required months are not all in the pack, so the average cannot be calculated",
+      "also_acceptable": {}
+    },
+    {
+      "rule_id": "VR-03",
+      "result": "satisfied",
+      "values": [
+        {
+          "name": "employer_on_form",
+          "value": "Copperleaf Retail Ltd",
+          "source": {
+            "file": "application_form.pdf",
+            "page": 1
+          }
+        },
+        {
+          "name": "employer_on_payslip",
+          "value": "Copperleaf Retail Ltd",
+          "source": {
+            "file": "payslip_jul.pdf",
+            "page": 1
+          }
+        },
+        {
+          "name": "employer_on_payslip",
+          "value": "Copperleaf Retail Ltd",
+          "source": {
+            "file": "payslip_sep.pdf",
+            "page": 1
+          }
+        }
+      ],
+      "calculation": null,
+      "reason": null,
+      "also_acceptable": {}
+    }
+  ]
+}

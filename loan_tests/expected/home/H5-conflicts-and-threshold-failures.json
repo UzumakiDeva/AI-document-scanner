@@ -1,0 +1,20 @@
+{
+ "pack": "H5-conflicts-and-threshold-failures",
+ "loan": "home",
+ "about": "Scanned ID with a different birth month; income and price on the form disagree with the documents; a returned payment; loan too large.",
+ "expected": {
+  "form_complete": true,
+  "rd": {
+   "RD-09": "present"
+  },
+  "rules": {
+   "EL-03": "not_satisfied",
+   "EL-05": "not_satisfied",
+   "EL-06": "not_satisfied",
+   "VR-01": "not_satisfied",
+   "VR-02": "not_satisfied",
+   "VR-03": "not_satisfied"
+  },
+  "not_relevant": null
+ }
+}

@@ -1,0 +1,17 @@
+{
+ "pack": "G6-invoice-required-but-missing-and-form-gaps",
+ "loan": "gold",
+ "about": "Source is Purchased so an invoice is required and absent; loan amount and signature date blank.",
+ "expected": {
+  "form_complete": false,
+  "rd": {
+   "RD-01": "incomplete",
+   "RD-06": "missing"
+  },
+  "rules": {
+   "EL-03": "needs_review",
+   "EL-06": "needs_review"
+  },
+  "not_relevant": null
+ }
+}

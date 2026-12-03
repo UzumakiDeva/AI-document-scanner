@@ -1,0 +1,15 @@
+{
+ "pack": "H3-stale-and-expired",
+ "loan": "home",
+ "about": "ID expired 31 Aug 2026, utility bill dated 30 Apr 2026, valuation dated 10 Feb 2026.",
+ "expected": {
+  "form_complete": true,
+  "rd": {
+   "RD-02": "out_of_date",
+   "RD-03": "out_of_date",
+   "RD-07": "out_of_date"
+  },
+  "rules": {},
+  "not_relevant": null
+ }
+}

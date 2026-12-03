@@ -27,6 +27,8 @@ class DocTypeDecl(BaseModel):
     issuer_meaning: str = "the issuer"
     periodic: bool = False                                # one document per month: facts and checks are per period
     owner: Literal["applicant", "any"] = "applicant"      # whose document counts; "any" = anyone's is acceptable
+    subject: str = "applicant"                            # whose document it is: the applicant, or a role the policy names (guarantor, co-borrower)
+    same_kind_as: Optional[str] = None                    # this is the same kind of document as that other declared type, for the role person (guarantor_photo_id -> photo_id)
     is_form: bool = False                                 # the application form: carries the form fields, names the applicant
 
 
@@ -140,6 +142,11 @@ class PolicySpec(BaseModel):
         have = {t.get("id") for t in d.get("doc_types", []) if isinstance(t, dict)}
         # the standard catalogue is always recognised, so a file is classified the same under any policy
         d["doc_types"] = [*d.get("doc_types", []), *[t for t in DEFAULT_DOC_TYPES if t["id"] not in have]]
+        ids = [t["id"] for t in d["doc_types"] if isinstance(t, dict)]
+        d["doc_types"] = [   # a type for another person's copy is the same kind as the type its id ends with (guarantor_payslip -> payslip)
+            {**t, "same_kind_as": next((i for i in ids if i != t["id"] and t["id"].endswith("_" + i)), None)}
+            if isinstance(t, dict) and t.get("subject", "applicant") != "applicant" and not t.get("same_kind_as") else t
+            for t in d["doc_types"]]
         metrics = {m["id"] for m in d.get("metrics", [])}
         rules = []
         for r in d.get("rules", []):
@@ -171,12 +178,25 @@ class PolicySpec(BaseModel):
             if len(ids) != len(set(ids)):
                 raise ValueError(f"duplicate {kind} ids")
         types = {t.id for t in self.doc_types}
+        for t in self.doc_types:
+            if t.same_kind_as is not None and t.same_kind_as not in types:
+                raise ValueError(f"document type {t.id}: same_kind_as names an undeclared type {t.same_kind_as}")
         for f in self.facts:
             bad = [t for t in f.from_docs if t not in types]
             if bad:
                 raise ValueError(f"fact {f.id}: undeclared document types {bad}")
         fact_ids = {f.id for f in self.facts}
+        by_type: dict[str, set] = {}
+        for rd in self.required_documents:
+            by_type.setdefault(rd.doc_type, set()).add(rd.owner)
+        clash = sorted(t for t, o in by_type.items() if len(o) > 1)
+        if clash:
+            raise ValueError(f"document type(s) {clash} are used for requirements with different owners; declare a separate "
+                             "document type (with its own `subject`) for each person the policy distinguishes")
         metric_ids = {m.id for m in self.metrics}
+        for t in self.doc_types:   # a requirement that accepts anyone's copy makes its document type one anyone's copy of counts
+            if t.owner == "applicant" and any(rd.doc_type == t.id and rd.owner == "any" for rd in self.required_documents):
+                t.owner = "any"
         for rd in self.required_documents:
             if rd.doc_type not in types:
                 raise ValueError(f"required document {rd.id}: undeclared document type {rd.doc_type}")

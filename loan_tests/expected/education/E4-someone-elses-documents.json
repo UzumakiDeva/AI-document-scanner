@@ -1,0 +1,17 @@
+{
+ "pack": "E4-someone-elses-documents",
+ "loan": "education",
+ "about": "The marksheet is another student's and the August payslip belongs to someone who is not the guarantor.",
+ "expected": {
+  "form_complete": true,
+  "rd": {
+   "RD-05": "missing",
+   "RD-07": "incomplete"
+  },
+  "rules": {
+   "EL-04": "needs_review",
+   "EL-05": "needs_review"
+  },
+  "not_relevant": null
+ }
+}

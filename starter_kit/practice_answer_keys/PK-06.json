@@ -1,0 +1,640 @@
+{
+  "case_id": "PK-06",
+  "policy_version": "1.0",
+  "summary": {
+    "documents": 10,
+    "not_relevant": 0,
+    "form_complete": true,
+    "required_documents_not_met": 0,
+    "rules_not_satisfied": 3,
+    "rules_needs_review": 0
+  },
+  "documents": [
+    {
+      "file": "application_form.pdf",
+      "type": "application_form",
+      "belongs_to": "applicant",
+      "relevant": "yes",
+      "date_or_period": "2026-10-08",
+      "issuer": "Harbourline Finance",
+      "legible": "yes",
+      "complete": "yes",
+      "duplicate_of": null,
+      "also_acceptable": {}
+    },
+    {
+      "file": "scan_0702.pdf",
+      "type": "photo_id",
+      "belongs_to": "applicant",
+      "relevant": "yes",
+      "date_or_period": "2034-03-11",
+      "issuer": "National Identity Registry",
+      "legible": "yes",
+      "complete": "yes",
+      "duplicate_of": null,
+      "also_acceptable": {}
+    },
+    {
+      "file": "utility_bill.pdf",
+      "type": "proof_of_address",
+      "belongs_to": "applicant",
+      "relevant": "yes",
+      "date_or_period": "2026-09-17",
+      "issuer": "Clearwave Energy",
+      "legible": "yes",
+      "complete": "yes",
+      "duplicate_of": null,
+      "also_acceptable": {}
+    },
+    {
+      "file": "employment_letter.pdf",
+      "type": "employment_letter",
+      "belongs_to": "applicant",
+      "relevant": "yes",
+      "date_or_period": "2026-09-24",
+      "issuer": "Fernhill Software Ltd",
+      "legible": "yes",
+      "complete": "yes",
+      "duplicate_of": null,
+      "also_acceptable": {}
+    },
+    {
+      "file": "payslip_jul.pdf",
+      "type": "payslip",
+      "belongs_to": "applicant",
+      "relevant": "yes",
+      "date_or_period": "2026-07",
+      "issuer": "Fernhill Software Ltd",
+      "legible": "yes",
+      "complete": "yes",
+      "duplicate_of": null,
+      "also_acceptable": {}
+    },
+    {
+      "file": "payslip_aug.pdf",
+      "type": "payslip",
+      "belongs_to": "applicant",
+      "relevant": "yes",
+      "date_or_period": "2026-08",
+      "issuer": "Fernhill Software Ltd",
+      "legible": "yes",
+      "complete": "yes",
+      "duplicate_of": null,
+      "also_acceptable": {}
+    },
+    {
+      "file": "payslip_sep.pdf",
+      "type": "payslip",
+      "belongs_to": "applicant",
+      "relevant": "yes",
+      "date_or_period": "2026-09",
+      "issuer": "Fernhill Software Ltd",
+      "legible": "yes",
+      "complete": "yes",
+      "duplicate_of": null,
+      "also_acceptable": {}
+    },
+    {
+      "file": "statement_jul.pdf",
+      "type": "bank_statement",
+      "belongs_to": "applicant",
+      "relevant": "yes",
+      "date_or_period": "2026-07",
+      "issuer": "Northmere Savings Bank",
+      "legible": "yes",
+      "complete": "yes",
+      "duplicate_of": null,
+      "also_acceptable": {}
+    },
+    {
+      "file": "statement_aug.pdf",
+      "type": "bank_statement",
+      "belongs_to": "applicant",
+      "relevant": "yes",
+      "date_or_period": "2026-08",
+      "issuer": "Northmere Savings Bank",
+      "legible": "yes",
+      "complete": "yes",
+      "duplicate_of": null,
+      "also_acceptable": {}
+    },
+    {
+      "file": "statement_sep.pdf",
+      "type": "bank_statement",
+      "belongs_to": "applicant",
+      "relevant": "yes",
+      "date_or_period": "2026-09",
+      "issuer": "Northmere Savings Bank",
+      "legible": "yes",
+      "complete": "yes",
+      "duplicate_of": null,
+      "also_acceptable": {}
+    }
+  ],
+  "application_form": {
+    "file": "application_form.pdf",
+    "complete": true,
+    "fields": [
+      {
+        "id": "AF-01",
+        "status": "present",
+        "value": "Chloe Bennett",
+        "source": {
+          "file": "application_form.pdf",
+          "page": 1
+        },
+        "also_acceptable": {}
+      },
+      {
+        "id": "AF-02",
+        "status": "present",
+        "value": "1994-09-27",
+        "source": {
+          "file": "application_form.pdf",
+          "page": 1
+        },
+        "also_acceptable": {}
+      },
+      {
+        "id": "AF-03",
+        "status": "present",
+        "value": "9 Kingfisher Close, Quarry Hill, Marrowby 40563",
+        "source": {
+          "file": "application_form.pdf",
+          "page": 1
+        },
+        "also_acceptable": {}
+      },
+      {
+        "id": "AF-04",
+        "status": "present",
+        "value": "074 2287 5160",
+        "source": {
+          "file": "application_form.pdf",
+          "page": 1
+        },
+        "also_acceptable": {}
+      },
+      {
+        "id": "AF-05",
+        "status": "present",
+        "value": "Fernhill Software Ltd",
+        "source": {
+          "file": "application_form.pdf",
+          "page": 1
+        },
+        "also_acceptable": {}
+      },
+      {
+        "id": "AF-06",
+        "status": "present",
+        "value": "2026-02-02",
+        "source": {
+          "file": "application_form.pdf",
+          "page": 1
+        },
+        "also_acceptable": {}
+      },
+      {
+        "id": "AF-07",
+        "status": "present",
+        "value": "Fixed-term contract",
+        "source": {
+          "file": "application_form.pdf",
+          "page": 1
+        },
+        "also_acceptable": {}
+      },
+      {
+        "id": "AF-08",
+        "status": "present",
+        "value": 2700.0,
+        "source": {
+          "file": "application_form.pdf",
+          "page": 1
+        },
+        "also_acceptable": {}
+      },
+      {
+        "id": "AF-09",
+        "status": "present",
+        "value": "28000.00 over 60 months",
+        "source": {
+          "file": "application_form.pdf",
+          "page": 2
+        },
+        "also_acceptable": {}
+      },
+      {
+        "id": "AF-10",
+        "status": "present",
+        "value": "2026-10-05",
+        "source": {
+          "file": "application_form.pdf",
+          "page": 2
+        },
+        "also_acceptable": {}
+      }
+    ]
+  },
+  "required_documents": [
+    {
+      "id": "RD-01",
+      "status": "present",
+      "satisfied_by": [
+        "application_form.pdf"
+      ],
+      "reason": null,
+      "also_acceptable": {}
+    },
+    {
+      "id": "RD-02",
+      "status": "present",
+      "satisfied_by": [
+        "scan_0702.pdf"
+      ],
+      "reason": null,
+      "also_acceptable": {}
+    },
+    {
+      "id": "RD-03",
+      "status": "present",
+      "satisfied_by": [
+        "utility_bill.pdf"
+      ],
+      "reason": null,
+      "also_acceptable": {}
+    },
+    {
+      "id": "RD-04",
+      "status": "present",
+      "satisfied_by": [
+        "payslip_jul.pdf",
+        "payslip_aug.pdf",
+        "payslip_sep.pdf"
+      ],
+      "reason": null,
+      "also_acceptable": {}
+    },
+    {
+      "id": "RD-05",
+      "status": "present",
+      "satisfied_by": [
+        "statement_jul.pdf",
+        "statement_aug.pdf",
+        "statement_sep.pdf"
+      ],
+      "reason": null,
+      "also_acceptable": {}
+    },
+    {
+      "id": "RD-06",
+      "status": "present",
+      "satisfied_by": [
+        "employment_letter.pdf"
+      ],
+      "reason": null,
+      "also_acceptable": {}
+    }
+  ],
+  "policy_results": [
+    {
+      "rule_id": "EL-01",
+      "result": "satisfied",
+      "values": [
+        {
+          "name": "date_of_birth",
+          "value": "1994-09-27",
+          "source": {
+            "file": "scan_0702.pdf",
+            "page": 1
+          }
+        },
+        {
+          "name": "submission_date",
+          "value": "2026-10-08",
+          "source": {
+            "file": "application_form.pdf",
+            "page": 2
+          }
+        }
+      ],
+      "calculation": "age on 2026-10-08 = 32",
+      "reason": null,
+      "also_acceptable": {}
+    },
+    {
+      "rule_id": "EL-02",
+      "result": "satisfied",
+      "values": [
+        {
+          "name": "date_of_birth",
+          "value": "1994-09-27",
+          "source": {
+            "file": "scan_0702.pdf",
+            "page": 1
+          }
+        },
+        {
+          "name": "loan_term_months",
+          "value": 60,
+          "source": {
+            "file": "application_form.pdf",
+            "page": 2
+          }
+        },
+        {
+          "name": "submission_date",
+          "value": "2026-10-08",
+          "source": {
+            "file": "application_form.pdf",
+            "page": 2
+          }
+        }
+      ],
+      "calculation": "2026-10-08 + 60 months = 2031-10-08; age on 2031-10-08 = 37",
+      "reason": null,
+      "also_acceptable": {}
+    },
+    {
+      "rule_id": "EL-03",
+      "result": "not_satisfied",
+      "values": [
+        {
+          "name": "employment_type",
+          "value": "Fixed-term contract",
+          "source": {
+            "file": "application_form.pdf",
+            "page": 1
+          }
+        },
+        {
+          "name": "employment_type",
+          "value": "Fixed-term contract",
+          "source": {
+            "file": "employment_letter.pdf",
+            "page": 1
+          }
+        }
+      ],
+      "calculation": null,
+      "reason": "Employment type is Fixed-term contract",
+      "also_acceptable": {}
+    },
+    {
+      "rule_id": "EL-04",
+      "result": "not_satisfied",
+      "values": [
+        {
+          "name": "employment_start_date",
+          "value": "2026-02-02",
+          "source": {
+            "file": "application_form.pdf",
+            "page": 1
+          }
+        },
+        {
+          "name": "submission_date",
+          "value": "2026-10-08",
+          "source": {
+            "file": "application_form.pdf",
+            "page": 2
+          }
+        }
+      ],
+      "calculation": "completed months from 2026-02-02 to 2026-10-08 = 8",
+      "reason": "8 months, below 12",
+      "also_acceptable": {}
+    },
+    {
+      "rule_id": "EL-05",
+      "result": "satisfied",
+      "values": [
+        {
+          "name": "net_pay_2026_07",
+          "value": 2700.0,
+          "source": {
+            "file": "payslip_jul.pdf",
+            "page": 1
+          }
+        },
+        {
+          "name": "net_pay_2026_08",
+          "value": 2700.0,
+          "source": {
+            "file": "payslip_aug.pdf",
+            "page": 1
+          }
+        },
+        {
+          "name": "net_pay_2026_09",
+          "value": 2700.0,
+          "source": {
+            "file": "payslip_sep.pdf",
+            "page": 1
+          }
+        }
+      ],
+      "calculation": "(2700.00 + 2700.00 + 2700.00) / 3 = 2700.00",
+      "reason": null,
+      "also_acceptable": {}
+    },
+    {
+      "rule_id": "EL-06",
+      "result": "not_satisfied",
+      "values": [
+        {
+          "name": "loan_amount",
+          "value": 28000.0,
+          "source": {
+            "file": "application_form.pdf",
+            "page": 2
+          }
+        },
+        {
+          "name": "net_pay_2026_07",
+          "value": 2700.0,
+          "source": {
+            "file": "payslip_jul.pdf",
+            "page": 1
+          }
+        },
+        {
+          "name": "net_pay_2026_08",
+          "value": 2700.0,
+          "source": {
+            "file": "payslip_aug.pdf",
+            "page": 1
+          }
+        },
+        {
+          "name": "net_pay_2026_09",
+          "value": 2700.0,
+          "source": {
+            "file": "payslip_sep.pdf",
+            "page": 1
+          }
+        }
+      ],
+      "calculation": "8 x 2700.00 = 21600.00; loan 28000.00",
+      "reason": "Loan 28000.00 exceeds 21600.00",
+      "also_acceptable": {}
+    },
+    {
+      "rule_id": "EL-07",
+      "result": "satisfied",
+      "values": [
+        {
+          "name": "returned_items_2026_07",
+          "value": 0,
+          "source": {
+            "file": "statement_jul.pdf",
+            "page": 1
+          }
+        },
+        {
+          "name": "returned_items_2026_08",
+          "value": 0,
+          "source": {
+            "file": "statement_aug.pdf",
+            "page": 1
+          }
+        },
+        {
+          "name": "returned_items_2026_09",
+          "value": 0,
+          "source": {
+            "file": "statement_sep.pdf",
+            "page": 1
+          }
+        }
+      ],
+      "calculation": null,
+      "reason": null,
+      "also_acceptable": {}
+    },
+    {
+      "rule_id": "VR-01",
+      "result": "satisfied",
+      "values": [
+        {
+          "name": "name_on_form",
+          "value": "Chloe Bennett",
+          "source": {
+            "file": "application_form.pdf",
+            "page": 1
+          }
+        },
+        {
+          "name": "date_of_birth_on_form",
+          "value": "1994-09-27",
+          "source": {
+            "file": "application_form.pdf",
+            "page": 1
+          }
+        },
+        {
+          "name": "name_on_id",
+          "value": "Chloe Bennett",
+          "source": {
+            "file": "scan_0702.pdf",
+            "page": 1
+          }
+        },
+        {
+          "name": "date_of_birth_on_id",
+          "value": "1994-09-27",
+          "source": {
+            "file": "scan_0702.pdf",
+            "page": 1
+          }
+        }
+      ],
+      "calculation": null,
+      "reason": null,
+      "also_acceptable": {}
+    },
+    {
+      "rule_id": "VR-02",
+      "result": "satisfied",
+      "values": [
+        {
+          "name": "declared_net_monthly_income",
+          "value": 2700.0,
+          "source": {
+            "file": "application_form.pdf",
+            "page": 1
+          }
+        },
+        {
+          "name": "net_pay_2026_07",
+          "value": 2700.0,
+          "source": {
+            "file": "payslip_jul.pdf",
+            "page": 1
+          }
+        },
+        {
+          "name": "net_pay_2026_08",
+          "value": 2700.0,
+          "source": {
+            "file": "payslip_aug.pdf",
+            "page": 1
+          }
+        },
+        {
+          "name": "net_pay_2026_09",
+          "value": 2700.0,
+          "source": {
+            "file": "payslip_sep.pdf",
+            "page": 1
+          }
+        }
+      ],
+      "calculation": "|2700.00 - 2700.00| / 2700.00 = 0.0%",
+      "reason": null,
+      "also_acceptable": {}
+    },
+    {
+      "rule_id": "VR-03",
+      "result": "satisfied",
+      "values": [
+        {
+          "name": "employer_on_form",
+          "value": "Fernhill Software Ltd",
+          "source": {
+            "file": "application_form.pdf",
+            "page": 1
+          }
+        },
+        {
+          "name": "employer_on_payslip",
+          "value": "Fernhill Software Ltd",
+          "source": {
+            "file": "payslip_jul.pdf",
+            "page": 1
+          }
+        },
+        {
+          "name": "employer_on_payslip",
+          "value": "Fernhill Software Ltd",
+          "source": {
+            "file": "payslip_aug.pdf",
+            "page": 1
+          }
+        },
+        {
+          "name": "employer_on_payslip",
+          "value": "Fernhill Software Ltd",
+          "source": {
+            "file": "payslip_sep.pdf",
+            "page": 1
+          }
+        }
+      ],
+      "calculation": null,
+      "reason": null,
+      "also_acceptable": {}
+    }
+  ]
+}

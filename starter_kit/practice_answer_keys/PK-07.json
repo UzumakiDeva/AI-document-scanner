@@ -1,0 +1,634 @@
+{
+  "case_id": "PK-07",
+  "policy_version": "1.0",
+  "summary": {
+    "documents": 9,
+    "not_relevant": 0,
+    "form_complete": true,
+    "required_documents_not_met": 1,
+    "rules_not_satisfied": 2,
+    "rules_needs_review": 0
+  },
+  "documents": [
+    {
+      "file": "application_form.pdf",
+      "type": "application_form",
+      "belongs_to": "applicant",
+      "relevant": "yes",
+      "date_or_period": "2026-10-05",
+      "issuer": "Harbourline Finance",
+      "legible": "yes",
+      "complete": "yes",
+      "duplicate_of": null,
+      "also_acceptable": {}
+    },
+    {
+      "file": "scan_0815.pdf",
+      "type": "photo_id",
+      "belongs_to": "applicant",
+      "relevant": "yes",
+      "date_or_period": "2029-09-29",
+      "issuer": "National Identity Registry",
+      "legible": "yes",
+      "complete": "yes",
+      "duplicate_of": null,
+      "also_acceptable": {}
+    },
+    {
+      "file": "utility_bill.pdf",
+      "type": "proof_of_address",
+      "belongs_to": "applicant",
+      "relevant": "yes",
+      "date_or_period": "2026-08-29",
+      "issuer": "Clearwave Energy",
+      "legible": "yes",
+      "complete": "yes",
+      "duplicate_of": null,
+      "also_acceptable": {}
+    },
+    {
+      "file": "payslip_jul.pdf",
+      "type": "payslip",
+      "belongs_to": "applicant",
+      "relevant": "yes",
+      "date_or_period": "2026-07",
+      "issuer": "Riverstone Construction Ltd",
+      "legible": "yes",
+      "complete": "yes",
+      "duplicate_of": null,
+      "also_acceptable": {}
+    },
+    {
+      "file": "payslip_aug.pdf",
+      "type": "payslip",
+      "belongs_to": "applicant",
+      "relevant": "yes",
+      "date_or_period": "2026-08",
+      "issuer": "Riverstone Construction Ltd",
+      "legible": "yes",
+      "complete": "yes",
+      "duplicate_of": null,
+      "also_acceptable": {}
+    },
+    {
+      "file": "payslip_sep.pdf",
+      "type": "payslip",
+      "belongs_to": "applicant",
+      "relevant": "yes",
+      "date_or_period": "2026-09",
+      "issuer": "Riverstone Construction Ltd",
+      "legible": "yes",
+      "complete": "yes",
+      "duplicate_of": null,
+      "also_acceptable": {}
+    },
+    {
+      "file": "statement_jul.pdf",
+      "type": "bank_statement",
+      "belongs_to": "applicant",
+      "relevant": "yes",
+      "date_or_period": "2026-07",
+      "issuer": "Larkfield Bank",
+      "legible": "yes",
+      "complete": "yes",
+      "duplicate_of": null,
+      "also_acceptable": {}
+    },
+    {
+      "file": "statement_aug.pdf",
+      "type": "bank_statement",
+      "belongs_to": "applicant",
+      "relevant": "yes",
+      "date_or_period": "2026-08",
+      "issuer": "Larkfield Bank",
+      "legible": "yes",
+      "complete": "yes",
+      "duplicate_of": null,
+      "also_acceptable": {}
+    },
+    {
+      "file": "statement_sep.pdf",
+      "type": "bank_statement",
+      "belongs_to": "applicant",
+      "relevant": "yes",
+      "date_or_period": "2026-09",
+      "issuer": "Larkfield Bank",
+      "legible": "yes",
+      "complete": "yes",
+      "duplicate_of": null,
+      "also_acceptable": {}
+    }
+  ],
+  "application_form": {
+    "file": "application_form.pdf",
+    "complete": true,
+    "fields": [
+      {
+        "id": "AF-01",
+        "status": "present",
+        "value": "Lucas Fairbanks",
+        "source": {
+          "file": "application_form.pdf",
+          "page": 1
+        },
+        "also_acceptable": {}
+      },
+      {
+        "id": "AF-02",
+        "status": "present",
+        "value": "1990-04-12",
+        "source": {
+          "file": "application_form.pdf",
+          "page": 1
+        },
+        "also_acceptable": {}
+      },
+      {
+        "id": "AF-03",
+        "status": "present",
+        "value": "40 Mason Row, Weirside, Fennmoor 40727",
+        "source": {
+          "file": "application_form.pdf",
+          "page": 1
+        },
+        "also_acceptable": {}
+      },
+      {
+        "id": "AF-04",
+        "status": "present",
+        "value": "075 9034 1182",
+        "source": {
+          "file": "application_form.pdf",
+          "page": 1
+        },
+        "also_acceptable": {}
+      },
+      {
+        "id": "AF-05",
+        "status": "present",
+        "value": "Riverstone Construction Ltd",
+        "source": {
+          "file": "application_form.pdf",
+          "page": 1
+        },
+        "also_acceptable": {}
+      },
+      {
+        "id": "AF-06",
+        "status": "present",
+        "value": "2025-02-10",
+        "source": {
+          "file": "application_form.pdf",
+          "page": 1
+        },
+        "also_acceptable": {}
+      },
+      {
+        "id": "AF-07",
+        "status": "present",
+        "value": "Permanent",
+        "source": {
+          "file": "application_form.pdf",
+          "page": 1
+        },
+        "also_acceptable": {}
+      },
+      {
+        "id": "AF-08",
+        "status": "present",
+        "value": 3600.0,
+        "source": {
+          "file": "application_form.pdf",
+          "page": 1
+        },
+        "also_acceptable": {}
+      },
+      {
+        "id": "AF-09",
+        "status": "present",
+        "value": "15000.00 over 48 months",
+        "source": {
+          "file": "application_form.pdf",
+          "page": 2
+        },
+        "also_acceptable": {}
+      },
+      {
+        "id": "AF-10",
+        "status": "present",
+        "value": "2026-10-01",
+        "source": {
+          "file": "application_form.pdf",
+          "page": 2
+        },
+        "also_acceptable": {}
+      }
+    ]
+  },
+  "required_documents": [
+    {
+      "id": "RD-01",
+      "status": "present",
+      "satisfied_by": [
+        "application_form.pdf"
+      ],
+      "reason": null,
+      "also_acceptable": {}
+    },
+    {
+      "id": "RD-02",
+      "status": "present",
+      "satisfied_by": [
+        "scan_0815.pdf"
+      ],
+      "reason": null,
+      "also_acceptable": {}
+    },
+    {
+      "id": "RD-03",
+      "status": "present",
+      "satisfied_by": [
+        "utility_bill.pdf"
+      ],
+      "reason": null,
+      "also_acceptable": {}
+    },
+    {
+      "id": "RD-04",
+      "status": "present",
+      "satisfied_by": [
+        "payslip_jul.pdf",
+        "payslip_aug.pdf",
+        "payslip_sep.pdf"
+      ],
+      "reason": null,
+      "also_acceptable": {}
+    },
+    {
+      "id": "RD-05",
+      "status": "present",
+      "satisfied_by": [
+        "statement_jul.pdf",
+        "statement_aug.pdf",
+        "statement_sep.pdf"
+      ],
+      "reason": null,
+      "also_acceptable": {}
+    },
+    {
+      "id": "RD-06",
+      "status": "missing",
+      "satisfied_by": [],
+      "reason": "Only 19 months in employment and no employment letter",
+      "also_acceptable": {}
+    }
+  ],
+  "policy_results": [
+    {
+      "rule_id": "EL-01",
+      "result": "satisfied",
+      "values": [
+        {
+          "name": "date_of_birth",
+          "value": "1990-04-21",
+          "source": {
+            "file": "scan_0815.pdf",
+            "page": 1
+          }
+        },
+        {
+          "name": "submission_date",
+          "value": "2026-10-05",
+          "source": {
+            "file": "application_form.pdf",
+            "page": 2
+          }
+        }
+      ],
+      "calculation": "age on 2026-10-05 = 36",
+      "reason": null,
+      "also_acceptable": {
+        "result": [
+          "needs_review"
+        ]
+      }
+    },
+    {
+      "rule_id": "EL-02",
+      "result": "satisfied",
+      "values": [
+        {
+          "name": "date_of_birth",
+          "value": "1990-04-21",
+          "source": {
+            "file": "scan_0815.pdf",
+            "page": 1
+          }
+        },
+        {
+          "name": "loan_term_months",
+          "value": 48,
+          "source": {
+            "file": "application_form.pdf",
+            "page": 2
+          }
+        },
+        {
+          "name": "submission_date",
+          "value": "2026-10-05",
+          "source": {
+            "file": "application_form.pdf",
+            "page": 2
+          }
+        }
+      ],
+      "calculation": "2026-10-05 + 48 months = 2030-10-05; age on 2030-10-05 = 40",
+      "reason": null,
+      "also_acceptable": {
+        "result": [
+          "needs_review"
+        ]
+      }
+    },
+    {
+      "rule_id": "EL-03",
+      "result": "satisfied",
+      "values": [
+        {
+          "name": "employment_type",
+          "value": "Permanent",
+          "source": {
+            "file": "application_form.pdf",
+            "page": 1
+          }
+        }
+      ],
+      "calculation": null,
+      "reason": null,
+      "also_acceptable": {}
+    },
+    {
+      "rule_id": "EL-04",
+      "result": "satisfied",
+      "values": [
+        {
+          "name": "employment_start_date",
+          "value": "2025-02-10",
+          "source": {
+            "file": "application_form.pdf",
+            "page": 1
+          }
+        },
+        {
+          "name": "submission_date",
+          "value": "2026-10-05",
+          "source": {
+            "file": "application_form.pdf",
+            "page": 2
+          }
+        }
+      ],
+      "calculation": "completed months from 2025-02-10 to 2026-10-05 = 19",
+      "reason": null,
+      "also_acceptable": {}
+    },
+    {
+      "rule_id": "EL-05",
+      "result": "satisfied",
+      "values": [
+        {
+          "name": "net_pay_2026_07",
+          "value": 2500.0,
+          "source": {
+            "file": "payslip_jul.pdf",
+            "page": 1
+          }
+        },
+        {
+          "name": "net_pay_2026_08",
+          "value": 2500.0,
+          "source": {
+            "file": "payslip_aug.pdf",
+            "page": 1
+          }
+        },
+        {
+          "name": "net_pay_2026_09",
+          "value": 2500.0,
+          "source": {
+            "file": "payslip_sep.pdf",
+            "page": 1
+          }
+        }
+      ],
+      "calculation": "(2500.00 + 2500.00 + 2500.00) / 3 = 2500.00",
+      "reason": null,
+      "also_acceptable": {}
+    },
+    {
+      "rule_id": "EL-06",
+      "result": "satisfied",
+      "values": [
+        {
+          "name": "loan_amount",
+          "value": 15000.0,
+          "source": {
+            "file": "application_form.pdf",
+            "page": 2
+          }
+        },
+        {
+          "name": "net_pay_2026_07",
+          "value": 2500.0,
+          "source": {
+            "file": "payslip_jul.pdf",
+            "page": 1
+          }
+        },
+        {
+          "name": "net_pay_2026_08",
+          "value": 2500.0,
+          "source": {
+            "file": "payslip_aug.pdf",
+            "page": 1
+          }
+        },
+        {
+          "name": "net_pay_2026_09",
+          "value": 2500.0,
+          "source": {
+            "file": "payslip_sep.pdf",
+            "page": 1
+          }
+        }
+      ],
+      "calculation": "8 x 2500.00 = 20000.00; loan 15000.00",
+      "reason": null,
+      "also_acceptable": {}
+    },
+    {
+      "rule_id": "EL-07",
+      "result": "satisfied",
+      "values": [
+        {
+          "name": "returned_items_2026_07",
+          "value": 0,
+          "source": {
+            "file": "statement_jul.pdf",
+            "page": 1
+          }
+        },
+        {
+          "name": "returned_items_2026_08",
+          "value": 0,
+          "source": {
+            "file": "statement_aug.pdf",
+            "page": 1
+          }
+        },
+        {
+          "name": "returned_items_2026_09",
+          "value": 0,
+          "source": {
+            "file": "statement_sep.pdf",
+            "page": 1
+          }
+        }
+      ],
+      "calculation": null,
+      "reason": null,
+      "also_acceptable": {}
+    },
+    {
+      "rule_id": "VR-01",
+      "result": "not_satisfied",
+      "values": [
+        {
+          "name": "name_on_form",
+          "value": "Lucas Fairbanks",
+          "source": {
+            "file": "application_form.pdf",
+            "page": 1
+          }
+        },
+        {
+          "name": "date_of_birth_on_form",
+          "value": "1990-04-12",
+          "source": {
+            "file": "application_form.pdf",
+            "page": 1
+          }
+        },
+        {
+          "name": "name_on_id",
+          "value": "Lucas Fairbanks",
+          "source": {
+            "file": "scan_0815.pdf",
+            "page": 1
+          }
+        },
+        {
+          "name": "date_of_birth_on_id",
+          "value": "1990-04-21",
+          "source": {
+            "file": "scan_0815.pdf",
+            "page": 1
+          }
+        }
+      ],
+      "calculation": null,
+      "reason": "Date of birth on the form does not match the photo ID",
+      "also_acceptable": {
+        "result": [
+          "needs_review"
+        ]
+      }
+    },
+    {
+      "rule_id": "VR-02",
+      "result": "not_satisfied",
+      "values": [
+        {
+          "name": "declared_net_monthly_income",
+          "value": 3600.0,
+          "source": {
+            "file": "application_form.pdf",
+            "page": 1
+          }
+        },
+        {
+          "name": "net_pay_2026_07",
+          "value": 2500.0,
+          "source": {
+            "file": "payslip_jul.pdf",
+            "page": 1
+          }
+        },
+        {
+          "name": "net_pay_2026_08",
+          "value": 2500.0,
+          "source": {
+            "file": "payslip_aug.pdf",
+            "page": 1
+          }
+        },
+        {
+          "name": "net_pay_2026_09",
+          "value": 2500.0,
+          "source": {
+            "file": "payslip_sep.pdf",
+            "page": 1
+          }
+        }
+      ],
+      "calculation": "|3600.00 - 2500.00| / 2500.00 = 44.0%",
+      "reason": "Declared income differs from payslips by 44%",
+      "also_acceptable": {
+        "result": [
+          "needs_review"
+        ]
+      }
+    },
+    {
+      "rule_id": "VR-03",
+      "result": "satisfied",
+      "values": [
+        {
+          "name": "employer_on_form",
+          "value": "Riverstone Construction Ltd",
+          "source": {
+            "file": "application_form.pdf",
+            "page": 1
+          }
+        },
+        {
+          "name": "employer_on_payslip",
+          "value": "Riverstone Construction Ltd",
+          "source": {
+            "file": "payslip_jul.pdf",
+            "page": 1
+          }
+        },
+        {
+          "name": "employer_on_payslip",
+          "value": "Riverstone Construction Ltd",
+          "source": {
+            "file": "payslip_aug.pdf",
+            "page": 1
+          }
+        },
+        {
+          "name": "employer_on_payslip",
+          "value": "Riverstone Construction Ltd",
+          "source": {
+            "file": "payslip_sep.pdf",
+            "page": 1
+          }
+        }
+      ],
+      "calculation": null,
+      "reason": null,
+      "also_acceptable": {}
+    }
+  ]
+}

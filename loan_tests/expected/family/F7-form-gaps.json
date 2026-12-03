@@ -1,0 +1,22 @@
+{
+ "pack": "F7-form-gaps",
+ "loan": "family",
+ "about": "Father's name and mother's date of birth are blank on the form (so the father's card cannot be tied to him).",
+ "expected": {
+  "form_complete": false,
+  "rd": {
+   "RD-01": "incomplete",
+   "RD-02": "present",
+   "RD-03": "present",
+   "RD-04": "present",
+   "RD-05": "missing",
+   "RD-06": "present"
+  },
+  "rules": {
+   "EL-02": "needs_review",
+   "VR-02": "needs_review",
+   "VR-03": "needs_review"
+  },
+  "not_relevant": null
+ }
+}

@@ -1,0 +1,14 @@
+{
+ "pack": "H6-insurance-required-but-missing-and-form-gaps",
+ "loan": "home",
+ "about": "Loan is 86.7% of valuation so mortgage insurance is required and absent; phone number and signature date left blank on the form.",
+ "expected": {
+  "form_complete": false,
+  "rd": {
+   "RD-01": "incomplete",
+   "RD-09": "missing"
+  },
+  "rules": {},
+  "not_relevant": null
+ }
+}

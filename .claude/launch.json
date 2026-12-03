@@ -4,7 +4,19 @@
     {
       "name": "precheck",
       "runtimeExecutable": ".venv/bin/python",
-      "runtimeArgs": ["-m", "uvicorn", "precheck.api.app:app", "--port", "8000"],
+      "runtimeArgs": ["-m", "uvicorn", "precheck.api.app:app", "--port", "8000", "--reload", "--reload-dir", "precheck"],
+      "port": 8000
+    },
+    {
+      "name": "precheck-traced",
+      "runtimeExecutable": "bash",
+      "runtimeArgs": ["-c", "set -a; source .env; set +a; exec .venv/bin/python -m uvicorn precheck.api.app:app --port 8000 --reload --reload-dir precheck"],
+      "port": 8000
+    },
+    {
+      "name": "precheck-traced-full",
+      "runtimeExecutable": "bash",
+      "runtimeArgs": ["-c", "set -a; source .env; set +a; export PRECHECK_TRACE_FULL=true; exec .venv/bin/python -m uvicorn precheck.api.app:app --port 8000 --reload --reload-dir precheck"],
       "port": 8000
     }
   ]
