@@ -63,13 +63,6 @@ iframe{width:100%;height:78vh;border:1px solid var(--line);border-radius:var(--r
 ul.vals{margin:6px 0 0;padding-left:18px;font-size:14px}a.src{color:var(--fg)}
 ul.docs{list-style:none;margin:0 0 12px}li.doc{display:flex;gap:10px;flex-wrap:wrap;justify-content:space-between;padding:10px 0;border-top:1px solid var(--line)}li.doc:first-child{border-top:0}
 details>summary{cursor:pointer;margin:6px 0 8px}
-main.wide{max-width:1480px}
-.board{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;align-items:start;margin-top:18px}
-.col h3{margin:0 0 10px;display:flex;justify-content:space-between}
-.col .card{padding:14px 16px;margin-bottom:10px}.col .item .title{font-size:15px;overflow-wrap:anywhere}
-.col .none{color:var(--mut);font-size:14px;padding:6px 2px}.col .more{width:100%}
-@media (max-width:1100px){.board{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media (max-width:640px){.board{grid-template-columns:1fr}}
 .ws-head{display:flex;justify-content:space-between;gap:12px 20px;flex-wrap:wrap;align-items:flex-start;margin-bottom:18px}
 .ws-head .crumb{margin:0 0 4px;font-size:14px}.ws-head .crumb a{color:var(--mut);text-decoration:none}.ws-head .crumb a:hover{color:var(--fg)}
 .namebox{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.namebox h2{margin:0}.namebox form{flex:1}
@@ -80,16 +73,30 @@ details.menu{position:relative}details.menu>summary{list-style:none;cursor:point
 .pop .pl{padding:4px 8px 8px;border-bottom:1px solid var(--line);margin-bottom:6px}.pop .pl label{margin:0 0 4px;font-size:12px;color:var(--mut);font-weight:600}
 .pop .mi,.pop .mi:hover:not(:disabled){text-decoration:none;display:block;width:100%;text-align:left;background:transparent;color:var(--fg);border:0;border-radius:8px;padding:7px 10px;font-weight:500;font-size:14px;box-shadow:none}
 .pop .mi:hover:not(:disabled){background:var(--hover)}.pop .mi.del{text-decoration:underline;text-underline-offset:3px}
-.ws{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
-.ws-doc{position:sticky;top:76px;height:calc(100vh - 96px);background:#fff;border-radius:var(--rb);box-shadow:var(--shadow);display:flex;flex-direction:column;overflow:hidden}
-.ws-doc iframe{flex:1;height:auto;border:0;border-radius:0;min-height:0}
-.dochead{display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line)}
-.dochead .chip{max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dochead .open{margin-left:auto}
-@media (max-width:999px){.ws{grid-template-columns:1fr}.ws-doc{display:none}}
 details.fold{background:var(--card);border-radius:var(--rb);box-shadow:var(--shadow);padding:6px 20px;margin-bottom:12px}
 details.fold>summary{font-weight:600;padding:8px 0;margin:0}details.fold[open]>summary{margin-bottom:6px}
 .fold .card{box-shadow:none;padding:0;margin:0 0 8px;border-radius:0}.fold .card>h3:first-child{display:none}
 .banner{border-left:4px solid var(--ink);padding:12px 16px}
+.cgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.cgrid .card{margin:0;padding:14px 18px}.cgrid .item .title{font-size:16px;overflow-wrap:anywhere}
+.cgrid+.more{margin-top:10px}
+@media (max-width:640px){.cgrid{grid-template-columns:1fr}}
+.tabs{display:flex;gap:22px;flex-wrap:wrap;border-bottom:1px solid var(--line);margin:18px 0}
+.tabs button.tab,.tabs button.tab:hover:not(:disabled){background:none;border:0;border-radius:0;box-shadow:none;color:var(--mut);padding:8px 0;font-weight:500;border-bottom:2px solid transparent;margin-bottom:-1px}
+.tabs button.tab:hover:not(:disabled){color:var(--fg)}
+.tabs button.tab.on,.tabs button.tab.on:hover:not(:disabled){color:var(--fg);font-weight:600;border-bottom-color:var(--ink)}
+.tabs i{font-style:normal;font-size:12px;background:var(--ink);color:#fff;border-radius:99px;padding:0 7px;margin-left:6px}
+.savebar{position:sticky;top:76px;z-index:4;background:#fff;border-radius:var(--rb);box-shadow:0 4px 18px rgba(0,0,0,.12);padding:10px 16px;display:flex;gap:6px 14px;align-items:center;flex-wrap:wrap;margin:14px 0}
+.savebar .acts{margin-left:auto}
+.rule{display:flex;gap:14px;padding:12px 0;border-top:1px solid var(--line)}.rule:first-child{border-top:0}.rule .id{width:48px;flex:none;padding-top:3px}
+.rule .rd{font-size:14px;color:var(--mut)}.rule .rd em{color:var(--fg)}.rule .flag{margin-top:6px}
+.chiprow{display:flex;gap:6px;flex-wrap:wrap}.chiprow .tag{font-size:13px;padding:3px 12px;border:1px solid var(--line);border-radius:99px;background:#fff}
+.finding .code,td .code{white-space:normal;overflow-wrap:anywhere}
+@media (max-width:640px){.pop{position:fixed;left:12px;right:12px;top:auto;bottom:12px;min-width:0;max-height:80vh;overflow:auto;box-shadow:0 0 0 100vmax rgba(0,0,0,.25),0 8px 28px rgba(0,0,0,.25)}}
+select{-webkit-appearance:none;appearance:none;padding-right:38px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%2318181b' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 16px center;cursor:pointer}
+input[type=file]{font:inherit;font-size:14px;color:var(--mut);max-width:100%}
+input[type=file]::file-selector-button{font:inherit;font-weight:600;font-size:14px;padding:7px 18px;margin-right:12px;border-radius:99px;border:1px solid var(--line);background:#fff;color:var(--fg);cursor:pointer}
+input[type=file]::file-selector-button:hover{border-color:var(--ink);background:var(--hover)}
+.tabs button.tab:focus-visible,[role=tabpanel]:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 [hidden]{display:none!important}
 @media (max-width:600px){main{padding:16px 12px}header{padding:12px 16px}header .note{display:none}th:nth-child(n+3),td:nth-child(n+3){display:none}}
 </style>
@@ -124,8 +131,7 @@ const api = async (url, opt) => {
 };
 const when = t => new Date(t * 1000).toLocaleString([], {dateStyle: "medium", timeStyle: "short"});
 const plural = (n, w) => n + " " + w + (n === 1 ? "" : "s");
-let wsShow = null;   // set while a case workspace is open: shows a document in its side pane
-function render(...nodes){ clearInterval(timer); closeViewer(); wsShow = null; app.className = ""; app.replaceChildren(...nodes.flat().filter(n => n != null && n !== false)); window.scrollTo(0, 0); }
+function render(...nodes){ clearInterval(timer); closeViewer(); app.className = ""; app.replaceChildren(...nodes.flat().filter(n => n != null && n !== false)); window.scrollTo(0, 0); }
 function errBox(msg){ return h("div", {class: "err", role: "alert"}, msg); }
 function setErr(box, msg){ box.replaceChildren(); if (msg) box.append(errBox(msg)); }
 
@@ -167,25 +173,45 @@ function route(){
 }
 window.addEventListener("hashchange", route);
 
-/* ---- Cases home: a board, one column per status ---- */
+/* ---- tabs: defs are [{k, t, n?, nodes}]; onPick remembers the chosen tab across redraws ---- */
+let tabSeq = 0;
+function tabbed(defs, cur, onPick){
+  const uid = "tabs" + (++tabSeq), bar = h("div", {class: "tabs", role: "tablist"}), body = h("div", {role: "tabpanel", id: uid + "-panel", tabindex: "0"});
+  if (!defs.some(d => d.k === cur)) cur = defs[0].k;
+  function pick(k, focus){ cur = k; if (onPick) onPick(cur); draw(); if (focus) bar.querySelector(".tab.on").focus(); }
+  function draw(){
+    bar.replaceChildren(...defs.map((d, i) => h("button", {class: "tab" + (d.k === cur ? " on" : ""), role: "tab", id: uid + "-" + d.k,
+      "aria-selected": String(d.k === cur), "aria-controls": uid + "-panel", tabindex: d.k === cur ? "0" : "-1",
+      onclick: () => pick(d.k),
+      onkeydown: e => {
+        const to = {ArrowRight: (i + 1) % defs.length, ArrowLeft: (i + defs.length - 1) % defs.length, Home: 0, End: defs.length - 1}[e.key];
+        if (to != null) { e.preventDefault(); pick(defs[to].k, true); }
+      }}, d.t, d.n != null && d.n !== "" ? h("i", {}, String(d.n)) : null)));
+    body.setAttribute("aria-labelledby", uid + "-" + cur);
+    body.replaceChildren(...defs.find(d => d.k === cur).nodes.flat().filter(n => n != null && n !== false));
+  }
+  draw(); return [bar, body];
+}
+
+/* ---- Cases home: grouped by what needs doing ---- */
 let filter = {q: ""};
-const COLS = [["attention", "Needs attention"], ["processing", "Reviewing"], ["completed", "All clear"], ["failed", "Failed"]];
+const COLS = [["attention", "Needs attention"], ["processing", "Reviewing"], ["failed", "Failed"], ["completed", "All clear"]];
 const colOf = c => c.state === "failed" ? "failed" : c.state === "completed" ? (c.needs_attention ? "attention" : "completed") : "processing";
-const COLS_OPEN = new Set(), COL_LIMIT = 6;
+const COLS_OPEN = new Set(), COL_LIMIT = 8;
 async function casesView(){
-  const board = h("div", {class: "board"}), summary = h("p", {class: "mut"});
+  const groups = h("div"), summary = h("p", {class: "mut"});
   const search = h("input", {type: "search", placeholder: "Search cases by name", "aria-label": "Search cases", value: filter.q, class: "grow",
     oninput: e => { filter.q = e.target.value; load(); }});
   let rows = [], total = 0;
   function draw(){
-    if (!rows.length) return board.replaceChildren(emptyCases(total > 0));
-    board.replaceChildren(...COLS.map(([k, label]) => {
-      const mine = rows.filter(r => colOf(r) === k), open = COLS_OPEN.has(k), shown = open ? mine : mine.slice(0, COL_LIMIT);
-      return h("section", {class: "col", "aria-label": label}, h("h3", {}, h("span", {}, label), h("span", {}, String(mine.length))),
-        shown.length ? shown.map(caseCard) : h("div", {class: "none"}, "None"),
+    if (!rows.length) return groups.replaceChildren(emptyCases(total > 0));
+    groups.replaceChildren(...COLS.map(([k, label]) => {
+      const mine = rows.filter(r => colOf(r) === k); if (!mine.length) return null;
+      const open = COLS_OPEN.has(k), shown = open ? mine : mine.slice(0, COL_LIMIT);
+      return h("section", {"aria-label": label}, h("h3", {}, label + " · " + mine.length), h("div", {class: "cgrid"}, shown.map(caseCard)),
         mine.length > COL_LIMIT ? h("button", {class: "sec more", onclick: () => { open ? COLS_OPEN.delete(k) : COLS_OPEN.add(k); draw(); }},
           open ? "Show fewer" : "Show " + (mine.length - COL_LIMIT) + " more") : null);
-    }));
+    }).filter(Boolean));
   }
   async function load(){
     const q = new URLSearchParams();
@@ -199,9 +225,8 @@ async function casesView(){
     clearInterval(timer);
     if (all.some(r => r.state === "processing")) timer = setInterval(load, 3000);
   }
-  render(h("div", {class: "spread"}, h("h2", {}, "Cases"), h("div", {class: "row top"}, search, h("a", {class: "btn", href: "#/new"}, "New case"))),
-    summary, board);
-  app.classList.add("wide");
+  render(h("div", {class: "spread"}, h("h2", {}, "Cases"), h("a", {class: "btn", href: "#/new"}, "New case")),
+    summary, h("div", {class: "row top"}, search), groups);
   await load();
 }
 function emptyCases(filtered){
@@ -271,7 +296,7 @@ async function policiesView(){
   const name = h("input", {type: "text", id: "pname", maxlength: "80", required: true, placeholder: "e.g. Harbourline lending policy"});
   const file = h("input", {type: "file", accept: "application/pdf", required: true, id: "pfile"});
   const go = h("button", {type: "submit"}, "Read policy");
-  const form = h("form", {class: "card", onsubmit: async e => {
+  const form = h("form", {class: "card", hidden: rows.length > 0, onsubmit: async e => {
     e.preventDefault(); setErr(err); go.disabled = true; go.textContent = "Reading the policy… this can take a minute";
     try {
       const fd = new FormData(); fd.append("name", name.value); fd.append("file", file.files[0]);
@@ -280,52 +305,68 @@ async function policiesView(){
   }}, h("h3", {style: "margin-top:0"}, "Add a policy"),
     h("small", {}, "Upload once. You will see the rules it contains and check them before it is saved. To change a policy, add the revised file under the same name; it becomes the next version."),
     h("label", {for: "pname"}, "Policy name"), name, h("label", {for: "pfile"}, "Policy PDF"), file,
-    h("div", {class: "row"}, go), err);
-  const list = rows.length ? rows.map(p => h("a", {class: "card item", href: "#/policy/" + p.id},
+    h("div", {class: "row"}, go, rows.length ? h("button", {type: "button", class: "sec", onclick: () => { form.hidden = true; }}, "Cancel") : null), err);
+  const drafts = rows.filter(p => p.status === "draft"), saved = rows.filter(p => p.status !== "draft");
+  const card = p => h("a", {class: "card item", href: "#/policy/" + p.id},
     h("div", {class: "spread"}, h("span", {class: "title"}, polName(p)),
       p.status === "draft" ? h("span", {class: "badge warn"}, "Draft: check and save") : h("span", {class: "badge ok"}, "Saved")),
     h("div", {class: "meta"}, h("span", {}, plural(p.rule_count, "rule")), p.effective && h("span", {}, "Effective " + p.effective),
-      h("span", {}, p.in_use ? "Used by " + plural(p.in_use, "case") : "Not used yet"), h("span", {}, "Reading it: " + tokens(p.usage)), h("span", {}, "Added " + when(p.created))))) :
-    [h("div", {class: "card empty"}, "No policies yet. Add one below.")];
-  render(h("h2", {}, "Policies"), ...list, form);
+      h("span", {}, p.in_use ? "Used by " + plural(p.in_use, "case") : "Not used yet"), h("span", {}, "Reading it: " + tokens(p.usage)), h("span", {}, "Added " + when(p.created))));
+  render(h("div", {class: "spread"}, h("h2", {}, "Policies"),
+      h("button", {onclick: () => { form.hidden = !form.hidden; if (!form.hidden) name.focus(); }}, "Add policy")),
+    h("div", {style: "margin-top:12px"}, form),
+    drafts.length ? [h("h3", {}, "Drafts to check · " + drafts.length), ...drafts.map(card)] : null,
+    saved.length ? [h("h3", {}, "Saved · " + saved.length), ...saved.map(card)] : null,
+    !rows.length ? h("div", {class: "card empty"}, "No policies yet. Add one above.") : null);
 }
 
 async function policyView(id){
   const p = await api("/api/policies/" + encodeURIComponent(id)), err = h("div");
   const act = async (fn) => { setErr(err); try { await fn(); } catch (x) { setErr(err, x.message); } };
-  const buttons = p.status === "draft" ? [
-    h("button", {onclick: () => { if ((p.flagged_rules || []).length && !confirm("These rules were flagged for a closer look: " + p.flagged_rules.join(", ") + ". Save the policy anyway?")) return;
-      act(async () => { await api("/api/policies/" + id + "/publish", {method: "POST"}); location.hash = "#/policies"; }); }}, "Looks right, save policy"),
-    h("button", {class: "danger", onclick: () => act(async () => { await api("/api/policies/" + id, {method: "DELETE"}); location.hash = "#/policies"; })}, "Discard")
-  ] : [
-    h("a", {class: "btn sec", href: "/api/policies/" + id + "/pdf", target: "_blank", rel: "noopener"}, "View original PDF"),
-    h("button", {class: "danger", disabled: p.in_use > 0, title: p.in_use ? "Used by cases" : "",
-      onclick: () => { if (confirm("Delete " + polName(p) + " permanently?")) act(async () => { await api("/api/policies/" + id, {method: "DELETE"}); location.hash = "#/policies"; }); }}, "Delete")];
-  const rule = r => h("tr", {}, h("td", {}, h("span", {class: "code"}, r.id)), h("td", {}, r.text,
-    !r.checkable && h("div", {class: "badge warn", style: "margin-top:4px"}, "Cannot be checked automatically: will always go to a person" + (r.note ? " (" + r.note + ")" : "")),
-    r.checkable && r.restatement && h("div", {class: "mut"}, "Read as: ", h("em", {}, r.restatement)),
-    r.review_note && h("div", {class: "badge warn", style: "margin-top:4px"}, "Check this reading: " + r.review_note),
-    r.sensitive && h("div", {class: "badge warn", style: "margin-top:4px"}, "Uses a third party's or a protected attribute: confirm the policy really asks for it"),
+  const draft = p.status === "draft";
+  const publish = h("button", {onclick: () => { if ((p.flagged_rules || []).length && !confirm("These rules were flagged for a closer look: " + p.flagged_rules.join(", ") + ". Save the policy anyway?")) return;
+    act(async () => { await api("/api/policies/" + id + "/publish", {method: "POST"}); location.hash = "#/policies"; }); }}, "Looks right, save policy");
+  const discard = h("button", {class: "sec", onclick: () => act(async () => { await api("/api/policies/" + id, {method: "DELETE"}); location.hash = "#/policies"; })}, "Discard");
+  const bar = draft ? h("div", {class: "savebar"}, h("strong", {}, "This is how the policy was read."),
+      h("span", {class: "mut"}, "Check that the rules match your document. Nothing can use it until it is saved."), h("span", {class: "acts"}, discard, publish)) :
+    h("div", {class: "acts", style: "margin:12px 0"},
+      h("a", {class: "btn sec", href: "/api/policies/" + id + "/pdf", target: "_blank", rel: "noopener"}, "View original PDF"),
+      h("button", {class: "danger", disabled: p.in_use > 0, title: p.in_use ? "Used by cases" : "",
+        onclick: () => { if (confirm("Delete " + polName(p) + " permanently?")) act(async () => { await api("/api/policies/" + id, {method: "DELETE"}); location.hash = "#/policies"; }); }}, "Delete"),
+      p.in_use ? h("small", {}, "Used by " + plural(p.in_use, "case") + ", so it cannot be deleted.") : null);
+  const rule = r => h("div", {class: "rule"}, h("span", {class: "code id"}, r.id), h("div", {},
+    h("div", {}, r.text),
+    r.checkable && r.restatement && h("div", {class: "rd"}, "Read as: ", h("em", {}, r.restatement)),
+    !r.checkable && h("div", {class: "badge warn flag"}, "Cannot be checked automatically: will always go to a person" + (r.note ? " (" + r.note + ")" : "")),
+    r.review_note && h("div", {class: "badge warn flag"}, "Check this reading: " + r.review_note),
+    r.sensitive && h("div", {class: "badge warn flag"}, "Uses a third party's or a protected attribute: confirm the policy really asks for it"),
     r.mismatch_is_finding && h("div", {class: "code"}, "A mismatch is reported as not met")));
-  render(h("p", {}, h("a", {href: "#/policies"}, "← Policies")),
-    h("div", {class: "spread"}, h("h2", {}, polName(p)), p.status === "draft" ? h("span", {class: "badge warn"}, "Draft") : h("span", {class: "badge ok"}, "Saved")),
-    p.status === "draft" && h("p", {class: "card"}, "This is how the policy was read. Check that the rules match your document before saving. Nothing can use it until it is saved."),
-    p.manual_review_rules.length ? h("p", {class: "badge warn"}, plural(p.manual_review_rules.length, "rule") + " will always be left for a person to check: " + p.manual_review_rules.join(", ")) : null,
-    h("div", {class: "row top"}, buttons), p.status === "published" && p.in_use ? h("small", {}, "Used by " + plural(p.in_use, "case") + ", so it cannot be deleted.") : null, err,
-    h("h3", {}, "Token usage to read this policy"), h("div", {class: "card"}, p.usage.calls ? usageTable(p.usage) : h("span", {class: "mut"}, p.usage.reused ? "No model call: the rules were reused from a copy of this policy read earlier." : "No usage recorded: this policy was saved before usage tracking existed.")),
-    p.changes && h("div", {class: "card"}, h("h3", {style: "margin-top:0"}, "Changes since version " + p.changes.since_version),
+  const item = (code, name, sub) => h("div", {class: "rule"}, h("span", {class: "code id"}, code), h("div", {}, name, sub ? h("div", {class: "rd"}, sub) : null));
+  const flaggedCount = p.rules.filter(r => !r.checkable || r.review_note || r.sensitive).length;
+  const defs = [
+    {k: "rules", t: "Rules", n: p.rules.length, nodes: [
+      p.manual_review_rules.length ? h("p", {class: "badge warn"}, plural(p.manual_review_rules.length, "rule") + " will always be left for a person to check: " + p.manual_review_rules.join(", ")) : null,
+      draft && flaggedCount ? h("p", {class: "mut"}, plural(flaggedCount, "rule") + " flagged for a closer look.") : null,
+      h("div", {class: "card"}, p.rules.map(rule))]},
+    {k: "docs", t: "Documents", n: p.required_documents.length, nodes: [
+      h("h3", {style: "margin-top:0"}, "Required documents (" + p.required_documents.length + ")"),
+      h("div", {class: "card"}, p.required_documents.map(d => item(d.id, d.name, d.requirement))),
+      h("h3", {}, "Kinds of document (" + (p.doc_types || []).length + ")"),
+      h("div", {class: "card"}, (p.doc_types || []).map(t => item(t.id, t.name, t.description)))]},
+    {k: "fields", t: "Form fields", n: p.form_fields.length, nodes: [
+      h("div", {class: "card"}, p.form_fields.map(f => item(f.id, f.name, f.label && f.label !== f.name ? "Printed as: " + f.label : null)))]},
+    p.changes ? {k: "changes", t: "Changes", nodes: [h("div", {class: "card"}, h("h3", {style: "margin-top:0"}, "Changes since version " + p.changes.since_version),
       Object.keys(p.changes.diff).length ? Object.entries(p.changes.diff).map(([k, v]) => h("div", {},
         h("strong", {}, k.replace(/_/g, " ") + ": "),
         [v.added.length ? "added " + v.added.join(", ") : null, v.removed.length ? "removed " + v.removed.join(", ") : null,
-         v.changed.length ? "changed " + v.changed.join(", ") : null].filter(Boolean).join("; "))) : h("span", {class: "mut"}, "Nothing differs from that version.")),
-    h("h3", {}, "Rules (" + p.rules.length + ")"), h("div", {class: "card"}, h("table", {}, h("tbody", {}, p.rules.map(rule)))),
-    h("h3", {}, "Kinds of document (" + (p.doc_types || []).length + ")"),
-    h("div", {class: "card"}, h("table", {}, h("tbody", {}, (p.doc_types || []).map(t => h("tr", {}, h("td", {}, h("span", {class: "code"}, t.id)), h("td", {}, t.name, h("div", {class: "mut"}, t.description)))))))
-    ,
-    h("h3", {}, "Application form fields (" + p.form_fields.length + ")"),
-    h("div", {class: "card"}, h("table", {}, h("tbody", {}, p.form_fields.map(f => h("tr", {}, h("td", {}, h("span", {class: "code"}, f.id)), h("td", {}, f.name, f.label && f.label !== f.name ? h("div", {class: "mut"}, "Printed as: " + f.label) : null)))))),
-    h("h3", {}, "Required documents (" + p.required_documents.length + ")"),
-    h("div", {class: "card"}, h("table", {}, h("tbody", {}, p.required_documents.map(d => h("tr", {}, h("td", {}, h("span", {class: "code"}, d.id)), h("td", {}, d.name, h("div", {class: "mut"}, d.requirement))))))));
+         v.changed.length ? "changed " + v.changed.join(", ") : null].filter(Boolean).join("; "))) : h("span", {class: "mut"}, "Nothing differs from that version."))]} : null,
+    {k: "usage", t: "Usage", nodes: [h("h3", {style: "margin-top:0"}, "Token usage to read this policy"),
+      h("div", {class: "card"}, p.usage.calls ? usageTable(p.usage) : h("span", {class: "mut"}, p.usage.reused ? "No model call: the rules were reused from a copy of this policy read earlier." : "No usage recorded: this policy was saved before usage tracking existed."))]}
+  ].filter(Boolean);
+  render(h("p", {class: "crumb"}, h("a", {href: "#/policies"}, "← Policies")),
+    h("div", {class: "spread"}, h("h2", {}, polName(p)), draft ? h("span", {class: "badge warn"}, "Draft") : h("span", {class: "badge ok"}, "Saved")),
+    p.effective ? h("p", {class: "mut", style: "margin:4px 0 0"}, "Effective " + p.effective) : null,
+    bar, err, ...tabbed(defs, "rules"));
 }
 
 /* ---- Usage ---- */
@@ -375,7 +416,6 @@ const badge = ([t, c]) => h("span", {class: "badge " + c}, t);
 let viewer = null;   // the open document panel
 function closeViewer(){ if (viewer) { viewer.remove(); viewer = null; document.body.style.overflow = ""; } }
 function openDoc(caseId, file, page){
-  if (wsShow && innerWidth >= 1000) return wsShow(file, page);
   closeViewer();
   const url = "/api/cases/" + encodeURIComponent(caseId) + "/files/" + encodeURIComponent(file);
   const frame = h("iframe", {title: file, src: url + "#page=" + (page || 1), style: "flex:1;height:auto;border-radius:0;border:0"});
@@ -386,7 +426,10 @@ function openDoc(caseId, file, page){
   document.body.append(viewer); if (innerWidth < 900) document.body.style.overflow = "hidden";
   viewer.querySelector("button").focus();
 }
-document.addEventListener("keydown", e => { if (e.key === "Escape") closeViewer(); });
+document.addEventListener("keydown", e => { if (e.key !== "Escape") return;
+  const m = document.querySelector("details.menu[open]");
+  if (m) { m.open = false; m.querySelector("summary").focus(); return; }   // close the menu first, the viewer on the next press
+  closeViewer(); });
 document.addEventListener("click", e => document.querySelectorAll("details.menu[open]").forEach(d => { if (!d.contains(e.target)) d.open = false; }));
 
 function srcLink(caseId, s){
@@ -560,26 +603,10 @@ function fold(key, title, ...kids){
 
 async function caseView(id){
   closeViewer();
-  const head = h("div"), left = h("div", {class: "ws-main"});
-  const dtabs = h("div", {class: "dochead"}), none = h("p", {class: "empty"}, "Pick a document or a source link to read it here.");
-  const frame = h("iframe", {title: "Document", hidden: true});
-  const right = h("aside", {class: "ws-doc", "aria-label": "Document"}, dtabs, none, frame);
-  const box = h("div", {class: "ws"}, left, right);
-  let pols = null, sel = null, names = [], cited = {};
-  const reload = () => draw().catch(e => { head.replaceChildren(); right.hidden = true; left.replaceChildren(errBox(e.message), h("p", {}, h("a", {href: "#/"}, "← Back to cases"))); });
+  const head = h("div"), body = h("div");
+  let pols = null, tab = "findings";
+  const reload = () => draw().catch(e => { head.replaceChildren(); body.replaceChildren(errBox(e.message), h("p", {}, h("a", {href: "#/"}, "← Back to cases"))); });
   async function act(fn, errBoxEl){ setErr(errBoxEl); try { await fn(); await reload(); } catch (x) { setErr(errBoxEl, x.message); } }
-  const docUrl = (file, page) => "/api/cases/" + encodeURIComponent(id) + "/files/" + encodeURIComponent(file) + "#page=" + (page || 1);
-
-  function drawTabs(){
-    dtabs.replaceChildren(...names.map(n => h("button", {class: "chip" + (sel && sel.file === n ? " on" : ""), title: n,
-      onclick: () => showDoc(n, (cited[n] || [])[0])}, n)),
-      sel ? h("a", {class: "btn sec open", href: docUrl(sel.file, sel.page), target: "_blank", rel: "noopener"}, "Open in new tab") : null);
-  }
-  function showDoc(file, page){
-    sel = {file, page: page || 1};
-    frame.src = docUrl(file, page); frame.hidden = false; none.hidden = true; drawTabs();
-  }
-  wsShow = showDoc;
 
   async function draw(){
     const c = await api("/api/cases/" + encodeURIComponent(id)), st = c.status || {}, enc = encodeURIComponent(id), err = h("div");
@@ -592,17 +619,6 @@ async function caseView(id){
       api("/api/cases/" + enc + "/stages").catch(() => ({stages: []})),
       api("/api/cases/" + enc + "/additional-fields").catch(() => ({approved: [], proposed: [], entered: {}})),
       api("/api/cases/" + enc + "/additional-documents").catch(() => ({approved: [], proposed: []}))]);
-
-    /* document pane: keep the open file, drop it if it was removed, otherwise start at the first problem */
-    right.hidden = false;
-    names = docs.map(d => d.name); cited = Object.fromEntries(docs.map(d => [d.name, d.cited_pages]));
-    if (sel && !names.includes(sel.file)) { sel = null; frame.hidden = true; frame.removeAttribute("src"); none.hidden = false; }
-    if (sel) drawTabs();
-    else if (innerWidth >= 1000 && docs.length){
-      let s0 = null;
-      if (res) for (const r of res.policy_results) if (r.result !== "satisfied" && r.values.length) { s0 = r.values[0].source; break; }
-      if (s0 && names.includes(s0.file)) showDoc(s0.file, s0.page); else showDoc(docs[0].name, docs[0].cited_pages[0]);
-    } else drawTabs();
 
     /* header */
     const nameBox = h("div", {class: "namebox"});
@@ -627,7 +643,7 @@ async function caseView(id){
         h("div", {class: "pl"}, h("label", {for: "rerun-policy"}, "Policy used when re-running"), sel2),
         h("button", {class: "mi", disabled: busy, onclick: () => addIn.click()}, "Add files"),
         h("button", {class: "mi", disabled: busy, onclick: () => { menu.open = false; editName(); }}, "Rename case"),
-        done && h("a", {class: "mi", href: "/api/cases/" + enc + "/export"}, "Download results (JSON)"),
+        done && h("a", {class: "mi btn", href: "/api/cases/" + enc + "/export"}, "Download results (JSON)"),
         h("button", {class: "mi del", disabled: busy, onclick: () => {
           if (confirm("Delete \"" + c.name + "\" permanently? Its files and results cannot be recovered.")) act(async () => { await api("/api/cases/" + enc, {method: "DELETE"}); location.hash = "#/"; }, err); }}, "Delete case")), addIn);
     const rerunLabel = c.state === "failed" ? "Retry review" : "Re-run review";
@@ -643,15 +659,15 @@ async function caseView(id){
           done && h("a", {class: "btn sec", href: "/api/cases/" + enc + "/report", target: "_blank", rel: "noopener"}, "Printable report"), menu)),
       err);
 
-    const nodes = [];
-    if (c.results_stale) nodes.push(h("div", {class: "card banner"}, "Files were added or removed after this review. Re-run the review to include the changes."));
+    const top = [], fnodes = [], dnodes = [], xnodes = [], rnodes = []; let needN = null;
+    if (c.results_stale) top.push(h("div", {class: "card banner"}, "Files were added or removed after this review. Re-run the review to include the changes."));
 
     /* progress / failure */
     if (busy){
       const dn = new Set(st.stages_done || []);
-      nodes.push(h("div", {class: "card"}, h("h3", {style: "margin-top:0"}, "Reviewing…"), h("ol", {class: "steps"}, STEPS.map(([k, t]) =>
+      top.push(h("div", {class: "card"}, h("h3", {style: "margin-top:0"}, "Reviewing…"), h("ol", {class: "steps"}, STEPS.map(([k, t]) =>
         h("li", {class: dn.has(k) ? "done" : st.stage === k ? "now" : ""}, (dn.has(k) ? "✓ " : st.stage === k ? "… " : "○ ") + t)))));
-    } else if (c.state === "failed") nodes.push(errBox(c.error || "The review could not be completed. You can retry it."));
+    } else if (c.state === "failed") top.push(errBox(c.error || "The review could not be completed. You can retry it."));
 
     /* findings: the answer comes first */
     if (res){
@@ -676,7 +692,8 @@ async function caseView(id){
         h("div", {class: "mut"}, missing.map(f => (fname[f.id] || f.id) + (f.status === "unreadable" ? " (unreadable)" : " (missing)")).join(", ")))]);
       items.sort((a, b) => a[0] - b[0]);
       const need = items.filter(i => i[0] < 2), ok = items.filter(i => i[0] === 2);
-      nodes.push(h("h3", {style: "margin-top:0"}, need.length ? "Needs your attention (" + need.length + ")" : "Nothing needs your attention"),
+      needN = need.length;
+      fnodes.push(h("h3", {style: "margin-top:0"}, need.length ? "Needs your attention (" + need.length + ")" : "Nothing needs your attention"),
         need.length ? h("div", {class: "card"}, need.map(i => i[1])) : null,
         warns ? h("p", {class: "mut"}, plural(warns, "item") + " could not be read automatically and " + (warns === 1 ? "is" : "are") + " left for you to check.") : null,
         ok.length ? h("details", {class: "fold", open: FOLDS.has("met"), ontoggle: e => { e.target.open ? FOLDS.add("met") : FOLDS.delete("met"); }},
@@ -696,21 +713,25 @@ async function caseView(id){
           h("button", {class: "danger", disabled: busy || docs.length < 2, "aria-label": "Remove " + d.name, onclick: () => {
             if (confirm("Remove " + d.name + " from this case?")) act(() => api("/api/cases/" + enc + "/files/" + encodeURIComponent(d.name), {method: "DELETE"}), err); }}, "Remove")));
     });
-    nodes.push(h("h3", {}, "Documents (" + docs.length + ")"), h("ul", {class: "card docs"}, rows));
+    dnodes.push(h("ul", {class: "card docs"}, rows));
 
-    /* the rest is one click away */
-    if (done) nodes.push(fold("extra", "Extra fields and documents", additionalCard(id, res, af, busy, act, err), additionalDocsCard(id, res, ad, busy, act, err)));
-    nodes.push(fold("steps", "How the review ran", outputsCard(id, stg.stages, st, busy)));
+    if (!res) fnodes.push(h("div", {class: "card empty"}, busy ? "Findings appear here when the review finishes." : "No findings yet."));
+    if (done) xnodes.push(additionalCard(id, res, af, busy, act, err), additionalDocsCard(id, res, ad, busy, act, err));
+    if (done && !xnodes.some(Boolean)) xnodes.push(h("div", {class: "card empty"}, "Nothing extra was found in this case."));
+    if (!done) xnodes.push(h("div", {class: "card empty"}, "Extra fields and documents can be added once the review has finished."));
+    rnodes.push(outputsCard(id, stg.stages, st, busy));
     const cu = c.usage;
-    nodes.push(fold("usage", "Token usage", h("div", {class: "card"},
+    rnodes.push(h("h3", {}, "Token usage"), h("div", {class: "card"},
       h("div", {}, h("strong", {}, "Last review: "), usageText(cu.last_run), cu.last_run.calls ? null : h("span", {class: "mut"}, " (these files were read in an earlier review, so no tokens were spent)")),
       h("div", {style: "margin-top:4px"}, h("strong", {}, "All reviews of this case: "), usageText(cu.lifetime), h("span", {class: "mut"}, " · " + plural(cu.runs, "review"))),
-      cu.lifetime.calls ? h("details", {style: "margin-top:8px"}, h("summary", {}, "By model and stage (all reviews)"), usageTable(cu.lifetime)) : null)));
-    left.replaceChildren(...nodes.filter(n => n != null && n !== false));
+      cu.lifetime.calls ? h("details", {style: "margin-top:8px"}, h("summary", {}, "By model and stage (all reviews)"), usageTable(cu.lifetime)) : null));
+    body.replaceChildren(...top, ...tabbed([
+      {k: "findings", t: "Findings", n: needN || null, nodes: fnodes}, {k: "docs", t: "Documents", n: docs.length, nodes: dnodes},
+      {k: "extra", t: "Extra info", nodes: xnodes}, {k: "review", t: "Review log and usage", nodes: rnodes}], tab, k => { tab = k; }));
     clearInterval(timer);
     if (busy) timer = setInterval(() => draw().catch(() => {}), 1500);
   }
-  render(head, box); app.classList.add("wide"); wsShow = showDoc;
+  render(head, body);
   await reload();
 }
 route();
